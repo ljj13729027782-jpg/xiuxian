@@ -9048,31 +9048,20 @@ function showScenePopup(type, title, duration) {
     meditate: "url('assets/activity-meditate.png')",
     breakthrough: "url('assets/scene-spirit-vein-v2.png')",
     explore: currentSceneBg || "url('assets/scene-wilderness-day-v2.png')",
-    combat: "url('assets/scene-ruin-day-v2.png')",
-    monster: "url('assets/scene-ruin-v2.png')",
+    combat: "url('assets/cinematic-combat-v1.png')",
+    monster: "url('assets/cinematic-combat-v1.png')",
     danger: "url('assets/scene-wilderness-day-v2.png')",
     loot: "url('assets/scene-paradise-v2.png')",
     success: "url('assets/scene-paradise-v2.png')",
-    dual: "url('assets/scene-sect-v2.png')",
-    bond: "url('assets/scene-sect-day-v2.png')"
+    dual: "url('assets/cinematic-dual-v1.png')",
+    bond: "url('assets/cinematic-dual-v1.png')"
   };
   const safeTitle = String(title || '').replace(/[&<>"']/g, ch => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
   })[ch]);
-  const currentNpcFigure = document.querySelector('#activityNpc .activity-npc-figure');
-  const currentNpcMarkup = currentNpcFigure ? currentNpcFigure.innerHTML.trim() : '';
-  const fallbackPartnerClass = game.player && game.player.gender === '女' ? 'is-male' : 'is-female';
-  const partnerActor = currentNpcMarkup
-    ? `<div class="scene-simple-actor is-npc has-paperdoll">${currentNpcMarkup}</div>`
-    : `<div class="scene-simple-actor is-npc ${fallbackPartnerClass}"></div>`;
-
   let actors = '';
   if (sceneType === 'breakthrough') {
     actors = '<div class="scene-simple-actor is-seated"></div>';
-  } else if (['dual','bond'].includes(sceneType)) {
-    actors = `<div class="scene-simple-actor"></div>${partnerActor}`;
-  } else if (['combat','monster'].includes(sceneType)) {
-    actors = '<div class="scene-simple-actor"></div><div class="scene-simple-actor is-npc"></div>';
   } else if (['explore','danger','success'].includes(sceneType)) {
     actors = '<div class="scene-simple-actor"></div>';
   }
