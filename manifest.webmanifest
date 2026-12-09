@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "修仙录",
+  "short_name": "修仙",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101b1a",
+  "theme_color": "#101b1a",
+  "icons": [
+    {
+      "src": "./assets/qi-orbit.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
