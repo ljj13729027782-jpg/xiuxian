@@ -197,7 +197,7 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; background:linea
 #gameScreen .header { background:linear-gradient(180deg,#0b2039,#08172b); border-bottom:2px solid #8b6a31; box-shadow:0 4px 18px rgba(0,0,0,.35); }
 #gameScreen .header h1 { font-weight:700; text-shadow:2px 2px 0 #513a16,0 0 12px rgba(212,168,83,.3); }
 #gameScreen .progress-bar { border:1px solid rgba(160,125,58,.72); border-radius:2px; }
-.activity-panel { --activity-scene-bg:url('assets/activity-meditate-bg-v2.png'); flex-shrink:0; margin:10px 12px 0; min-height:176px; position:relative; overflow:hidden; border:1px solid #a07d3a; border-radius:5px; background-color:#071426; background-image:var(--activity-scene-bg); background-position:center; background-size:cover; background-repeat:no-repeat; box-shadow:inset 0 0 0 2px rgba(5,15,30,.82),0 5px 18px rgba(0,0,0,.32); image-rendering:pixelated; }
+.activity-panel { --activity-scene-bg:url('assets/activity-meditate-bg-v2.webp'); flex-shrink:0; margin:10px 12px 0; min-height:176px; position:relative; overflow:hidden; border:1px solid #a07d3a; border-radius:5px; background-color:#071426; background-image:var(--activity-scene-bg); background-position:center; background-size:cover; background-repeat:no-repeat; box-shadow:inset 0 0 0 2px rgba(5,15,30,.82),0 5px 18px rgba(0,0,0,.32); image-rendering:pixelated; }
 .activity-panel::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent 18%,rgba(5,15,29,.2) 47%,rgba(5,15,29,.93) 100%); pointer-events:none; }
 .activity-scene-label { position:absolute; left:10px; top:10px; z-index:1; padding:3px 9px; color:#bceeff; background:rgba(4,18,34,.78); border-left:2px solid #5dade2; font-size:11px; letter-spacing:2px; }
 .activity-card { position:absolute; z-index:2; right:10px; top:12px; bottom:12px; width:48%; padding:10px; display:flex; flex-direction:column; justify-content:center; background:rgba(5,18,34,.86); border:1px solid rgba(160,125,58,.8); box-shadow:inset 0 0 14px rgba(34,123,160,.1); }
@@ -231,7 +231,7 @@ body { background:#061426; border-left:1px solid #102b49; border-right:1px solid
 #gameScreen::before,#gameScreen::after { content:''; position:absolute; z-index:8; pointer-events:none; width:16px; height:16px; border-color:var(--gold); opacity:.9; }
 #gameScreen::before { left:4px; top:136px; border-left:2px solid; border-top:2px solid; }
 #gameScreen::after { right:4px; bottom:4px; border-right:2px solid; border-bottom:2px solid; }
-#gameScreen .header { min-height:138px; padding:14px 20px 12px; overflow:visible; z-index:20; background:linear-gradient(180deg,rgba(7,27,51,.28),rgba(7,24,44,.95)),url('assets/activity-meditate.png') 68% 38%/cover no-repeat; border-bottom:3px double var(--gold-dim); }
+#gameScreen .header { min-height:138px; padding:14px 20px 12px; overflow:visible; z-index:20; background:linear-gradient(180deg,rgba(7,27,51,.28),rgba(7,24,44,.95)),url('assets/activity-meditate.webp') 68% 38%/cover no-repeat; border-bottom:3px double var(--gold-dim); }
 #gameScreen .header::after { content:''; position:absolute; inset:auto 0 0; height:42px; background:linear-gradient(180deg,transparent,#07182d); pointer-events:none; }
 #gameScreen .header>* { position:relative; z-index:1; }
 #gameScreen .header h1 { font-size:29px; line-height:1.2; letter-spacing:10px; margin-bottom:6px; color:#ffd475; }
@@ -336,7 +336,7 @@ body { background:#061426; border-left:1px solid #102b49; border-right:1px solid
 .name-btn,.death-btn { border:2px solid #bd8c32; border-radius:2px; background:linear-gradient(180deg,#123d68,#0a294a); color:#f5e6c8; box-shadow:inset 0 0 0 2px #07182d; }
 .menu-dropdown { border:2px solid #bd8c32; border-radius:2px; background:#081d35; }
 .menu-item { border-bottom:1px solid rgba(157,119,51,.35); }
-.activity-clouds { position:absolute; z-index:1; left:0; top:5%; width:200%; height:68%; pointer-events:none; opacity:.18; background-image:url('assets/clouds-overlay.png'),url('assets/clouds-overlay.png'); background-repeat:no-repeat,no-repeat; background-size:50% 100%,50% 100%; background-position:0 50%,100% 50%; animation:cloudTrack 24s linear infinite; image-rendering:pixelated; will-change:transform; }
+.activity-clouds { position:absolute; z-index:1; left:0; top:5%; width:200%; height:68%; pointer-events:none; opacity:.18; background-image:url('assets/clouds-overlay.webp'),url('assets/clouds-overlay.webp'); background-repeat:no-repeat,no-repeat; background-size:50% 100%,50% 100%; background-position:0 50%,100% 50%; animation:cloudTrack 24s linear infinite; image-rendering:pixelated; will-change:transform; }
 .activity-panel[data-period="day"] .activity-clouds { opacity:.08; mix-blend-mode:screen; }
 .activity-panel[data-period="day"] .activity-person,.activity-panel[data-period="day"] .activity-person-standing { filter:brightness(1.08) saturate(.92); }
 .activity-aura { position:absolute; z-index:2; left:20%; top:59%; width:124px; height:102px; transform:translate(-50%,-50%); pointer-events:none; background:url('assets/qi-orbit.png') center/contain no-repeat; opacity:.72; filter:drop-shadow(0 0 5px rgba(70,231,255,.78)) drop-shadow(0 0 12px rgba(31,173,220,.38)); animation:qiOrbitFlow 6s linear infinite; image-rendering:pixelated; will-change:transform,filter; }
@@ -871,7 +871,7 @@ body::before {
   border-color:#26372f;
 }
 #gameScreen .header {
-  background:linear-gradient(180deg,rgba(16,25,22,.18),rgba(15,22,20,.9)),url('assets/activity-meditate.png') 68% 38%/cover no-repeat;
+  background:linear-gradient(180deg,rgba(16,25,22,.18),rgba(15,22,20,.9)),url('assets/activity-meditate.webp') 68% 38%/cover no-repeat;
   border-bottom-color:#7f673b;
 }
 #gameScreen .header::after { background:linear-gradient(180deg,transparent,#111916); }
@@ -1366,17 +1366,17 @@ body::before {
 /* 无祥云材质框：墨玉与旧铜的九宫格，保留纹理但不堆装饰。 */
 #gameScreen .header .character-card {
   border:8px solid transparent;
-  border-image:url('assets/ui-jade-frame-minimal-9slice.png') 86 fill / 8px / 0 stretch;
+  border-image:url('assets/ui-jade-frame-minimal-9slice.webp') 86 fill / 8px / 0 stretch;
   outline:0;
 }
 .activity-panel {
   border:10px solid transparent;
-  border-image:url('assets/ui-jade-frame-minimal-9slice.png') 86 fill / 10px / 0 stretch;
+  border-image:url('assets/ui-jade-frame-minimal-9slice.webp') 86 fill / 10px / 0 stretch;
   outline:0;
 }
 #gameScreen .log-area {
   border:10px solid transparent;
-  border-image:url('assets/ui-jade-frame-minimal-9slice.png') 86 fill / 10px / 0 stretch;
+  border-image:url('assets/ui-jade-frame-minimal-9slice.webp') 86 fill / 10px / 0 stretch;
   outline:0;
 }
 @media (max-height:800px) {
@@ -1503,7 +1503,7 @@ body::before {
     gap:5px 8px;
     padding:7px 8px;
     border:7px solid transparent;
-    border-image:url('assets/ui-jade-frame-minimal-9slice.png') 86 / 7px / 0 stretch;
+    border-image:url('assets/ui-jade-frame-minimal-9slice.webp') 86 / 7px / 0 stretch;
   }
   #gameScreen .header .character-avatar {
     width:66px; height:66px; flex-basis:66px;
@@ -1548,7 +1548,7 @@ body::before {
     padding:14px 18px;
     gap:10px;
     border:6px solid transparent;
-    border-image:url('assets/ui-jade-frame-minimal-9slice.png') 86 / 6px / 0 stretch;
+    border-image:url('assets/ui-jade-frame-minimal-9slice.webp') 86 / 6px / 0 stretch;
   }
   #gameScreen .log-entry {
     flex:1 1 0;
@@ -1584,7 +1584,7 @@ body::before {
   border-image:none;
   outline:0;
   background-color:#15382c;
-  background-image:url('assets/ui-status-jade-panel.png');
+  background-image:url('assets/ui-status-jade-panel.webp');
   background-size:100% 100%;
   background-repeat:no-repeat;
   box-shadow:0 4px 12px rgba(0,0,0,.38);
@@ -1606,7 +1606,7 @@ body::before {
 }
 #gameScreen .log-area {
   background-color:#eadcbc;
-  background-image:linear-gradient(rgba(248,239,214,.25),rgba(225,210,177,.08)),url('assets/ui-log-paper-v1.png');
+  background-image:linear-gradient(rgba(248,239,214,.25),rgba(225,210,177,.08)),url('assets/ui-log-paper-v1.webp');
   background-size:cover;
   background-position:center bottom;
   background-repeat:no-repeat;
@@ -1618,7 +1618,7 @@ body::before {
 #gameScreen .btn {
   border:0;
   background-color:#174536;
-  background-image:url('assets/ui-button-jade-tile.png');
+  background-image:url('assets/ui-button-jade-tile.webp');
   background-size:100% 100%;
   background-repeat:no-repeat;
   box-shadow:0 3px 0 #08150f,0 5px 10px rgba(0,0,0,.22);
@@ -1626,22 +1626,22 @@ body::before {
 }
 #gameScreen .btn::after { content:none; }
 #gameScreen .btn:active {
-  background-image:linear-gradient(rgba(210,184,103,.12),rgba(210,184,103,.12)),url('assets/ui-button-jade-tile.png');
+  background-image:linear-gradient(rgba(210,184,103,.12),rgba(210,184,103,.12)),url('assets/ui-button-jade-tile.webp');
   filter:brightness(1.12);
 }
 #gameScreen .btn.action-active {
   border:0;
-  background-image:linear-gradient(rgba(108,207,184,.14),rgba(108,207,184,.14)),url('assets/ui-button-jade-tile.png');
+  background-image:linear-gradient(rgba(108,207,184,.14),rgba(108,207,184,.14)),url('assets/ui-button-jade-tile.webp');
 }
 #gameScreen .btn:disabled {
-  background-image:linear-gradient(rgba(13,18,16,.56),rgba(13,18,16,.56)),url('assets/ui-button-jade-tile.png');
+  background-image:linear-gradient(rgba(13,18,16,.56),rgba(13,18,16,.56)),url('assets/ui-button-jade-tile.webp');
   filter:grayscale(.8) saturate(.35);
   opacity:.72;
 }
 .quick-nav-btn {
   border:0;
   background-color:#143c30;
-  background-image:url('assets/ui-nav-jade-v1.png');
+  background-image:url('assets/ui-nav-jade-v1.webp');
   background-size:100% 100%;
   background-repeat:no-repeat;
   clip-path:none;
@@ -1650,16 +1650,16 @@ body::before {
 .quick-nav-btn::before,.quick-nav-btn::after { content:none; }
 .quick-nav-btn.is-active {
   border:0;
-  background-image:linear-gradient(rgba(94,208,193,.13),rgba(94,208,193,.13)),url('assets/ui-nav-jade-v1.png');
+  background-image:linear-gradient(rgba(94,208,193,.13),rgba(94,208,193,.13)),url('assets/ui-nav-jade-v1.webp');
 }
 
 /* 六个主操作使用独立场景暗纹，避免复制粘贴感。 */
-#gameScreen [data-action="map"] { --action-bg:url('assets/ui-action-map.png'); }
-#gameScreen [data-action="explore"] { --action-bg:url('assets/ui-action-explore.png'); }
-#gameScreen [data-action="rest"] { --action-bg:url('assets/ui-action-rest.png'); }
-#gameScreen [data-action="meditate"] { --action-bg:url('assets/ui-action-meditate.png'); }
-#gameScreen [data-action="breakthrough"] { --action-bg:url('assets/ui-action-breakthrough.png'); }
-#gameScreen [data-action="nearby"] { --action-bg:url('assets/ui-action-nearby-v1.png'); }
+#gameScreen [data-action="map"] { --action-bg:url('assets/ui-action-map.webp'); }
+#gameScreen [data-action="explore"] { --action-bg:url('assets/ui-action-explore.webp'); }
+#gameScreen [data-action="rest"] { --action-bg:url('assets/ui-action-rest.webp'); }
+#gameScreen [data-action="meditate"] { --action-bg:url('assets/ui-action-meditate.webp'); }
+#gameScreen [data-action="breakthrough"] { --action-bg:url('assets/ui-action-breakthrough.webp'); }
+#gameScreen [data-action="nearby"] { --action-bg:url('assets/ui-action-nearby-v1.webp'); }
 #gameScreen .btn[data-action] {
   background-image:var(--action-bg);
   background-size:100% 100%;
@@ -1699,7 +1699,7 @@ body::before {
     min-height:417px;
     max-height:417px;
     border:5px solid transparent;
-    border-image:url('assets/ui-jade-frame-minimal-9slice.png') 86 / 5px / 0 stretch;
+    border-image:url('assets/ui-jade-frame-minimal-9slice.webp') 86 / 5px / 0 stretch;
     background-clip:padding-box;
   }
   .activity-panel::before { inset:1px; }
@@ -1729,7 +1729,7 @@ body::before {
 /* 2026-09-17 视觉验收修正：完整状态框、切图线框按钮、底栏不再被动作区挤出。 */
 #gameScreen .header .character-card {
   border:5px solid transparent;
-  border-image:url('assets/ui-status-jade-panel-v2.png') 58 58 fill / 5px / 0 stretch;
+  border-image:url('assets/ui-status-jade-panel-v2.webp') 58 58 fill / 5px / 0 stretch;
   background-image:none;
   background-color:#122d25;
   box-shadow:0 4px 12px rgba(0,0,0,.38);
@@ -2763,7 +2763,7 @@ body::before {
 /* 历练记录专用窄框：九宫格只绘制边和角，禁止 fill 形成双层黑框。 */
 #gameScreen .log-area {
   border:5px solid transparent;
-  border-image-source:url('assets/ui-jade-frame-minimal-9slice.png');
+  border-image-source:url('assets/ui-jade-frame-minimal-9slice.webp');
   border-image-slice:86;
   border-image-width:5px;
   border-image-outset:0;
@@ -2814,7 +2814,7 @@ body::before {
   left:-45%;
   width:190%;
   opacity:.25;
-  background:url('assets/clouds-overlay.png') 0 52%/50% 52% repeat-x;
+  background:url('assets/clouds-overlay.webp') 0 52%/50% 52% repeat-x;
   image-rendering:pixelated;
   animation:cinemaClouds 8s linear infinite;
 }
@@ -3061,8 +3061,8 @@ body::before {
   background-image:url('assets/activity-npc-sprite.png');
 }
 .scene-simple-actor.is-npc.has-paperdoll { background-image:none; }
-.scene-simple-actor.is-npc.is-female { background-image:url('assets/npc-female-1.png'); }
-.scene-simple-actor.is-npc.is-male { background-image:url('assets/npc-male-1.png'); }
+.scene-simple-actor.is-npc.is-female { background-image:url('assets/npc-female-1.webp'); }
+.scene-simple-actor.is-npc.is-male { background-image:url('assets/npc-male-1.webp'); }
 .scene-simple-actor.is-npc .npc-paperdoll { width:100%; height:100%; }
 .event-illustration { display:block; width:100%; height:clamp(100px,18vh,180px); object-fit:cover; object-position:center; background:#091611; border:1px solid #aa8338; box-sizing:border-box; margin:0 0 6px; image-rendering:pixelated; }
 .npc-card .event-illustration { height:100px; margin-top:6px; }
@@ -3998,7 +3998,7 @@ body::before {
 /* 宗门面板：徽记、身份进度与门内关系。 */
 #sectModal .modal { width:min(94vw,620px); }
 .sect-hero { display:grid; grid-template-columns:86px minmax(0,1fr); gap:12px; align-items:center; padding:10px; margin-bottom:10px; border:1px solid #9b7b3d; background:linear-gradient(120deg,#0b241b,#15382b 58%,#091a14); box-shadow:inset 0 0 0 3px #07130f; }
-.sect-emblem { width:82px; aspect-ratio:1; background-image:url('assets/sect-logo-atlas-v1.png'); background-size:500% 200%; background-position:var(--logo-x) var(--logo-y); border:1px solid #c49a48; box-shadow:0 0 12px rgba(222,182,82,.2); }
+.sect-emblem { width:82px; aspect-ratio:1; background-image:url('assets/sect-logo-atlas-v1.webp'); background-size:500% 200%; background-position:var(--logo-x) var(--logo-y); border:1px solid #c49a48; box-shadow:0 0 12px rgba(222,182,82,.2); }
 .sect-hero .sect-title { color:#f1ce7b; font-size:21px; font-weight:800; }
 .sect-rank-card { padding:10px; margin:9px 0; border:1px solid #816b3b; background:#0d2119; }
 .sect-rank-line { display:flex; justify-content:space-between; gap:8px; color:#e9d9b1; font-size:13px; }
@@ -5366,12 +5366,12 @@ class MapSystem {
 // ========== 游戏主控 ==========
 
 const ACTIVITY_SCENES = {
-  wilderness: { night:'assets/activity-meditate-bg-v2.png', day:'assets/scene-wilderness-day-v2.png' },
-  spirit: { night:'assets/scene-spirit-vein-v2.png', day:'assets/scene-spirit-vein-v2.png' },
-  paradise: { night:'assets/scene-paradise-v2.png', day:'assets/scene-paradise-v2.png' },
-  market: { night:'assets/scene-market-v2.png', day:'assets/scene-market-day-v2.png' },
-  sect: { night:'assets/scene-sect-v2.png', day:'assets/scene-sect-day-v2.png' },
-  ruin: { night:'assets/scene-ruin-v2.png', day:'assets/scene-ruin-day-v2.png' },
+  wilderness: { night:'assets/activity-meditate-bg-v2.webp', day:'assets/scene-wilderness-day-v2.webp' },
+  spirit: { night:'assets/scene-spirit-vein-v2.webp', day:'assets/scene-spirit-vein-v2.webp' },
+  paradise: { night:'assets/scene-paradise-v2.webp', day:'assets/scene-paradise-v2.webp' },
+  market: { night:'assets/scene-market-v2.webp', day:'assets/scene-market-day-v2.webp' },
+  sect: { night:'assets/scene-sect-v2.webp', day:'assets/scene-sect-day-v2.webp' },
+  ruin: { night:'assets/scene-ruin-v2.webp', day:'assets/scene-ruin-day-v2.webp' },
 };
 
 function getActivitySceneKey(cell) {
@@ -5391,116 +5391,116 @@ function getActivityScenePeriod(type, worldYear) {
 }
 
 const EVENT_ART = {
-  'ruin-0': 'assets/events/ruin-0-v1.png',
-  'ruin-1': 'assets/events/ruin-1-v1.png',
-  'ruin-2': 'assets/events/ruin-2-v1.png',
-  'ruin-3': 'assets/events/ruin-3-v1.png',
-  'ruin-4': 'assets/events/ruin-4-v1.png',
-  'ruin-5': 'assets/events/ruin-5-v1.png',
-  'ruin-6': 'assets/events/ruin-6-v1.png',
-  'ruin-7': 'assets/events/ruin-7-v1.png',
-  'ruin-8': 'assets/events/ruin-8-v1.png',
-  'ruin-deeper': 'assets/events/ruin-deeper-v1.png',
-  'ruin-leave': 'assets/events/ruin-leave-v1.png',
-  'ruin-complete': 'assets/events/ruin-complete-v1.png',
-  'ruin-defeat': 'assets/events/ruin-defeat-v1.png',
-  'ruin-flee': 'assets/events/ruin-flee-v1.png',
-  'combat-charge': 'assets/events/combat-charge-v1.png',
-  'combat-exposed': 'assets/events/combat-exposed-v1.png',
-  'combat-guard': 'assets/events/combat-guard-v1.png',
-  'combat-female-charge': 'assets/events/combat-female-charge-v1.png',
-  'combat-female-exposed': 'assets/events/combat-female-exposed-v1.png',
-  'combat-female-guard': 'assets/events/combat-female-guard-v1.png',
-  'monster': 'assets/events/monster-v1.png',
-  'rescue-fight': 'assets/events/rescue-fight-v1.png',
-  'rescue-pill': 'assets/events/rescue-pill-v1.png',
-  'rescue-money': 'assets/events/rescue-money-v1.png',
-  'favor-fulfilled': 'assets/events/favor-fulfilled-v1.png',
-  'favor-cancelled': 'assets/events/favor-cancelled-v1.png',
-  'bond': 'assets/events/bond-v1.png',
-  'monster-charge': 'assets/events/monster-charge-v1.png',
-  'monster-exposed': 'assets/events/monster-exposed-v1.png',
-  'monster-guard': 'assets/events/monster-guard-v1.png',
-  'rescue-charge': 'assets/events/rescue-charge-v1.png',
-  'rescue-exposed': 'assets/events/rescue-exposed-v1.png',
-  'rescue-guard': 'assets/events/rescue-guard-v1.png',
-  'rescue-success': 'assets/events/rescue-success-v1.png',
-  'rescue-flee': 'assets/events/rescue-flee-v1.png',
-  'rescue-defeat': 'assets/events/rescue-defeat-v1.png',
-  'ruin-interrupted': 'assets/events/ruin-interrupted-v1.png',
-  'favor-promised': 'assets/events/favor-promised-v1.png'
-  ,'event-death': 'assets/events/event-death-v1.png'
-  ,'event-distress': 'assets/events/event-distress-v1.png'
-  ,'event-birth': 'assets/events/event-birth-v1.png'
-  ,'event-adulthood': 'assets/events/event-adulthood-v1.png'
-  ,'event-ally-rescue': 'assets/events/event-ally-rescue-v1.png'
-  ,'event-bounty-complete': 'assets/events/event-bounty-complete-v1.png'
-  ,'event-explore': 'assets/events/event-explore-v1.png'
-  ,'event-rift': 'assets/events/event-rift-v1.png'
-  ,'event-spirit-stones': 'assets/events/event-spirit-stones-v1.png'
-  ,'event-pill-found': 'assets/events/event-pill-found-v1.png'
-  ,'event-treasure-found': 'assets/events/event-treasure-found-v1.png'
-  ,'event-teleport': 'assets/events/event-teleport-v1.png'
-  ,'event-immortal-cache': 'assets/events/event-immortal-cache-v1.png'
-  ,'event-dying-master': 'assets/events/event-dying-master-v1.png'
-  ,'event-heavenly-treasure': 'assets/events/event-heavenly-treasure-v1.png'
-  ,'event-spirit-spring': 'assets/events/event-spirit-spring-v1.png'
-  ,'event-pit-trap': 'assets/events/event-pit-trap-v1.png'
-  ,'event-wandering-merchant': 'assets/events/event-wandering-merchant-v1.png'
-  ,'event-lightning-tribulation': 'assets/events/event-lightning-tribulation-v1.png'
-  ,'event-abandoned-furnace': 'assets/events/event-abandoned-furnace-v1.png'
-  ,'event-treasure-map': 'assets/events/event-treasure-map-v1.png'
-  ,'event-kill': 'assets/events/event-kill-v1.png'
-  ,'event-sacrifice': 'assets/events/event-sacrifice-v1.png'
-  ,'event-puppet-create': 'assets/events/event-puppet-create-v1.png'
-  ,'event-sect-war': 'assets/events/event-sect-war-v1.png'
-  ,'event-sect-promotion': 'assets/events/event-sect-promotion-v1.png'
-  ,'event-sect-duty': 'assets/events/event-sect-duty-v1.png'
-  ,'event-parent-guidance': 'assets/events/event-parent-guidance-v1.png'
-  ,'event-child-guidance': 'assets/events/event-child-guidance-v1.png'
-  ,'event-spouse-hearttalk': 'assets/events/event-spouse-hearttalk-v1.png'
-  ,'event-master-teaching': 'assets/events/event-master-teaching-v1.png'
-  ,'event-disciple-teaching': 'assets/events/event-disciple-teaching-v1.png'
-  ,'event-sworn-oath': 'assets/events/event-sworn-oath-v1.png'
-  ,'event-concubine-companionship': 'assets/events/event-concubine-companionship-v1.png'
-  ,'event-puppet-reforge': 'assets/events/event-puppet-reforge-v1.png'
-  ,'event-concubine-seeks-affection': 'assets/events/event-concubine-seeks-affection-v1.png'
-  ,'event-concubine-jealousy': 'assets/events/event-concubine-jealousy-v1.png'
-  ,'event-concubine-proposal': 'assets/events/event-concubine-proposal-v1.png'
-  ,'event-dao-companion': 'assets/events/event-dao-companion-v1.png'
-  ,'event-concubine-induction': 'assets/events/event-concubine-induction-v1.png'
-  ,'event-apprenticeship': 'assets/events/event-apprenticeship-v1.png'
-  ,'event-disciple-acceptance': 'assets/events/event-disciple-acceptance-v1.png'
-  ,'event-sworn-bond': 'assets/events/event-sworn-bond-v1.png'
-  ,'event-family-visit': 'assets/events/event-family-visit-v1.png'
-  ,'event-family-legacy': 'assets/events/event-family-legacy-v1.png'
-  ,'event-child-path': 'assets/events/event-child-path-v1.png'
-  ,'event-child-letter': 'assets/events/event-child-letter-v1.png'
-  ,'event-child-rescue': 'assets/events/event-child-rescue-v1.png'
-  ,'event-family-mourning': 'assets/events/event-family-mourning-v1.png'
-  ,'event-family-succession': 'assets/events/event-family-succession-v1.png'
-  ,'event-sibling-support': 'assets/events/event-sibling-support-v1.png'
-  ,'event-sect-tournament': 'assets/events/event-sect-tournament-v1.png'
-  ,'event-stele-omen': 'assets/events/event-stele-omen-v1.png'
-  ,'event-jade-token': 'assets/events/event-jade-token-v1.png'
-  ,'event-spirit-fox': 'assets/events/event-spirit-fox-v1.png'
-  ,'event-rest-visitor': 'assets/events/event-rest-visitor-v1.png'
-  ,'event-rest-thief': 'assets/events/event-rest-thief-v1.png'
-  ,'event-heart-demon': 'assets/events/event-heart-demon-v1.png'
-  ,'event-mentor-guidance': 'assets/events/event-mentor-guidance-v1.png'
-  ,'event-stele-cave': 'assets/events/event-stele-cave-v1.png'
-  ,'event-spirit-fox-return': 'assets/events/event-spirit-fox-return-v1.png'
-  ,'event-chime-discovery': 'assets/events/event-chime-discovery-v1.png'
-  ,'event-chime-memory': 'assets/events/event-chime-memory-v1.png'
-  ,'event-chime-temple': 'assets/events/event-chime-temple-v1.png'
-  ,'event-npc-invitation': 'assets/events/event-npc-invitation-v1.png'
-  ,'event-npc-plea': 'assets/events/event-npc-plea-v1.png'
-  ,'event-npc-challenge': 'assets/events/event-npc-challenge-v1.png'
-  ,'event-vendetta-return': 'assets/events/event-vendetta-return-v1.png'
-  ,'event-life-ascend': 'assets/events/event-life-ascend-v1.png'
-  ,'event-life-sect': 'assets/events/event-life-sect-v1.png'
-  ,'event-life-legacy': 'assets/events/event-life-legacy-v1.png'
-  ,'event-life-legend': 'assets/events/event-life-legend-v1.png'
+  'ruin-0': 'assets/events/ruin-0-v1.webp',
+  'ruin-1': 'assets/events/ruin-1-v1.webp',
+  'ruin-2': 'assets/events/ruin-2-v1.webp',
+  'ruin-3': 'assets/events/ruin-3-v1.webp',
+  'ruin-4': 'assets/events/ruin-4-v1.webp',
+  'ruin-5': 'assets/events/ruin-5-v1.webp',
+  'ruin-6': 'assets/events/ruin-6-v1.webp',
+  'ruin-7': 'assets/events/ruin-7-v1.webp',
+  'ruin-8': 'assets/events/ruin-8-v1.webp',
+  'ruin-deeper': 'assets/events/ruin-deeper-v1.webp',
+  'ruin-leave': 'assets/events/ruin-leave-v1.webp',
+  'ruin-complete': 'assets/events/ruin-complete-v1.webp',
+  'ruin-defeat': 'assets/events/ruin-defeat-v1.webp',
+  'ruin-flee': 'assets/events/ruin-flee-v1.webp',
+  'combat-charge': 'assets/events/combat-charge-v1.webp',
+  'combat-exposed': 'assets/events/combat-exposed-v1.webp',
+  'combat-guard': 'assets/events/combat-guard-v1.webp',
+  'combat-female-charge': 'assets/events/combat-female-charge-v1.webp',
+  'combat-female-exposed': 'assets/events/combat-female-exposed-v1.webp',
+  'combat-female-guard': 'assets/events/combat-female-guard-v1.webp',
+  'monster': 'assets/events/monster-v1.webp',
+  'rescue-fight': 'assets/events/rescue-fight-v1.webp',
+  'rescue-pill': 'assets/events/rescue-pill-v1.webp',
+  'rescue-money': 'assets/events/rescue-money-v1.webp',
+  'favor-fulfilled': 'assets/events/favor-fulfilled-v1.webp',
+  'favor-cancelled': 'assets/events/favor-cancelled-v1.webp',
+  'bond': 'assets/events/bond-v1.webp',
+  'monster-charge': 'assets/events/monster-charge-v1.webp',
+  'monster-exposed': 'assets/events/monster-exposed-v1.webp',
+  'monster-guard': 'assets/events/monster-guard-v1.webp',
+  'rescue-charge': 'assets/events/rescue-charge-v1.webp',
+  'rescue-exposed': 'assets/events/rescue-exposed-v1.webp',
+  'rescue-guard': 'assets/events/rescue-guard-v1.webp',
+  'rescue-success': 'assets/events/rescue-success-v1.webp',
+  'rescue-flee': 'assets/events/rescue-flee-v1.webp',
+  'rescue-defeat': 'assets/events/rescue-defeat-v1.webp',
+  'ruin-interrupted': 'assets/events/ruin-interrupted-v1.webp',
+  'favor-promised': 'assets/events/favor-promised-v1.webp'
+  ,'event-death': 'assets/events/event-death-v1.webp'
+  ,'event-distress': 'assets/events/event-distress-v1.webp'
+  ,'event-birth': 'assets/events/event-birth-v1.webp'
+  ,'event-adulthood': 'assets/events/event-adulthood-v1.webp'
+  ,'event-ally-rescue': 'assets/events/event-ally-rescue-v1.webp'
+  ,'event-bounty-complete': 'assets/events/event-bounty-complete-v1.webp'
+  ,'event-explore': 'assets/events/event-explore-v1.webp'
+  ,'event-rift': 'assets/events/event-rift-v1.webp'
+  ,'event-spirit-stones': 'assets/events/event-spirit-stones-v1.webp'
+  ,'event-pill-found': 'assets/events/event-pill-found-v1.webp'
+  ,'event-treasure-found': 'assets/events/event-treasure-found-v1.webp'
+  ,'event-teleport': 'assets/events/event-teleport-v1.webp'
+  ,'event-immortal-cache': 'assets/events/event-immortal-cache-v1.webp'
+  ,'event-dying-master': 'assets/events/event-dying-master-v1.webp'
+  ,'event-heavenly-treasure': 'assets/events/event-heavenly-treasure-v1.webp'
+  ,'event-spirit-spring': 'assets/events/event-spirit-spring-v1.webp'
+  ,'event-pit-trap': 'assets/events/event-pit-trap-v1.webp'
+  ,'event-wandering-merchant': 'assets/events/event-wandering-merchant-v1.webp'
+  ,'event-lightning-tribulation': 'assets/events/event-lightning-tribulation-v1.webp'
+  ,'event-abandoned-furnace': 'assets/events/event-abandoned-furnace-v1.webp'
+  ,'event-treasure-map': 'assets/events/event-treasure-map-v1.webp'
+  ,'event-kill': 'assets/events/event-kill-v1.webp'
+  ,'event-sacrifice': 'assets/events/event-sacrifice-v1.webp'
+  ,'event-puppet-create': 'assets/events/event-puppet-create-v1.webp'
+  ,'event-sect-war': 'assets/events/event-sect-war-v1.webp'
+  ,'event-sect-promotion': 'assets/events/event-sect-promotion-v1.webp'
+  ,'event-sect-duty': 'assets/events/event-sect-duty-v1.webp'
+  ,'event-parent-guidance': 'assets/events/event-parent-guidance-v1.webp'
+  ,'event-child-guidance': 'assets/events/event-child-guidance-v1.webp'
+  ,'event-spouse-hearttalk': 'assets/events/event-spouse-hearttalk-v1.webp'
+  ,'event-master-teaching': 'assets/events/event-master-teaching-v1.webp'
+  ,'event-disciple-teaching': 'assets/events/event-disciple-teaching-v1.webp'
+  ,'event-sworn-oath': 'assets/events/event-sworn-oath-v1.webp'
+  ,'event-concubine-companionship': 'assets/events/event-concubine-companionship-v1.webp'
+  ,'event-puppet-reforge': 'assets/events/event-puppet-reforge-v1.webp'
+  ,'event-concubine-seeks-affection': 'assets/events/event-concubine-seeks-affection-v1.webp'
+  ,'event-concubine-jealousy': 'assets/events/event-concubine-jealousy-v1.webp'
+  ,'event-concubine-proposal': 'assets/events/event-concubine-proposal-v1.webp'
+  ,'event-dao-companion': 'assets/events/event-dao-companion-v1.webp'
+  ,'event-concubine-induction': 'assets/events/event-concubine-induction-v1.webp'
+  ,'event-apprenticeship': 'assets/events/event-apprenticeship-v1.webp'
+  ,'event-disciple-acceptance': 'assets/events/event-disciple-acceptance-v1.webp'
+  ,'event-sworn-bond': 'assets/events/event-sworn-bond-v1.webp'
+  ,'event-family-visit': 'assets/events/event-family-visit-v1.webp'
+  ,'event-family-legacy': 'assets/events/event-family-legacy-v1.webp'
+  ,'event-child-path': 'assets/events/event-child-path-v1.webp'
+  ,'event-child-letter': 'assets/events/event-child-letter-v1.webp'
+  ,'event-child-rescue': 'assets/events/event-child-rescue-v1.webp'
+  ,'event-family-mourning': 'assets/events/event-family-mourning-v1.webp'
+  ,'event-family-succession': 'assets/events/event-family-succession-v1.webp'
+  ,'event-sibling-support': 'assets/events/event-sibling-support-v1.webp'
+  ,'event-sect-tournament': 'assets/events/event-sect-tournament-v1.webp'
+  ,'event-stele-omen': 'assets/events/event-stele-omen-v1.webp'
+  ,'event-jade-token': 'assets/events/event-jade-token-v1.webp'
+  ,'event-spirit-fox': 'assets/events/event-spirit-fox-v1.webp'
+  ,'event-rest-visitor': 'assets/events/event-rest-visitor-v1.webp'
+  ,'event-rest-thief': 'assets/events/event-rest-thief-v1.webp'
+  ,'event-heart-demon': 'assets/events/event-heart-demon-v1.webp'
+  ,'event-mentor-guidance': 'assets/events/event-mentor-guidance-v1.webp'
+  ,'event-stele-cave': 'assets/events/event-stele-cave-v1.webp'
+  ,'event-spirit-fox-return': 'assets/events/event-spirit-fox-return-v1.webp'
+  ,'event-chime-discovery': 'assets/events/event-chime-discovery-v1.webp'
+  ,'event-chime-memory': 'assets/events/event-chime-memory-v1.webp'
+  ,'event-chime-temple': 'assets/events/event-chime-temple-v1.webp'
+  ,'event-npc-invitation': 'assets/events/event-npc-invitation-v1.webp'
+  ,'event-npc-plea': 'assets/events/event-npc-plea-v1.webp'
+  ,'event-npc-challenge': 'assets/events/event-npc-challenge-v1.webp'
+  ,'event-vendetta-return': 'assets/events/event-vendetta-return-v1.webp'
+  ,'event-life-ascend': 'assets/events/event-life-ascend-v1.webp'
+  ,'event-life-sect': 'assets/events/event-life-sect-v1.webp'
+  ,'event-life-legacy': 'assets/events/event-life-legacy-v1.webp'
+  ,'event-life-legend': 'assets/events/event-life-legend-v1.webp'
 };
 
 function eventArtMarkup(key, label) {
@@ -10731,7 +10731,7 @@ function appendStoryMessage(list, [kind, line, speaker]) {
     if (kind === 'npc') {
       const image = document.createElement('img');
       image.alt = '';
-      image.src = speaker === '沈砚的妹妹' ? 'assets/npc-female-2.png' : 'assets/npc-male-3.png';
+      image.src = speaker === '沈砚的妹妹' ? 'assets/npc-female-2.webp' : 'assets/npc-male-3.webp';
       portrait.appendChild(image);
     }
     const speech = document.createElement('div');
@@ -12967,15 +12967,15 @@ function showScenePopup(type, title, duration, preserve = false) {
     ? getComputedStyle(panel).getPropertyValue('--activity-scene-bg').trim()
     : '';
   const actionPictures = {
-    meditate: "url('assets/activity-meditate.png')",
-    breakthrough: "url('assets/scene-spirit-vein-v2.png')",
-    explore: currentSceneBg || "url('assets/scene-wilderness-day-v2.png')",
-    combat: "url('assets/cinematic-combat-v2.png')",
+    meditate: "url('assets/activity-meditate.webp')",
+    breakthrough: "url('assets/scene-spirit-vein-v2.webp')",
+    explore: currentSceneBg || "url('assets/scene-wilderness-day-v2.webp')",
+    combat: "url('assets/cinematic-combat-v2.webp')",
     monster: `url('${EVENT_ART.monster}')`,
-    danger: "url('assets/scene-wilderness-day-v2.png')",
-    loot: "url('assets/scene-paradise-v2.png')",
-    success: "url('assets/scene-paradise-v2.png')",
-    dual: "url('assets/cinematic-dual-v2.png')",
+    danger: "url('assets/scene-wilderness-day-v2.webp')",
+    loot: "url('assets/scene-paradise-v2.webp')",
+    success: "url('assets/scene-paradise-v2.webp')",
+    dual: "url('assets/cinematic-dual-v2.webp')",
     bond: `url('${EVENT_ART.bond}')`
   };
   for (const [key, path] of Object.entries(EVENT_ART)) actionPictures[key] = `url('${path}')`;

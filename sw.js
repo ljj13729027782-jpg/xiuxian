@@ -1,5 +1,5 @@
 const cachePrefix = 'xiuxian-web-';
-const cacheName = cachePrefix + '1';
+const cacheName = cachePrefix + '2';
 const scope = new URL(self.registration.scope);
 const home = new URL('./index.html', scope).href;
 const shell = [
@@ -12,7 +12,7 @@ const shell = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -36,6 +36,10 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     const key = isGamePage ? home : request;
+    if (!isGamePage) {
+      const cached = await cache.match(key);
+      if (cached) return cached;
+    }
     try {
       const response = await fetch(request);
       if (response.ok && response.type === 'basic') {
