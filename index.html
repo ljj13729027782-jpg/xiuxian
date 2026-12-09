@@ -3417,6 +3417,28 @@ body::before {
   .story-footer { margin-top: 12px; }
   .story-prompt { margin-bottom: 5px; }
 }
+.asset-loading-screen {
+  position:fixed; inset:0; z-index:1000; display:grid; place-items:center;
+  padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,#10231c,#090f0f);
+}
+.asset-loading-content { width:min(100%,300px); text-align:center; color:var(--text); }
+.asset-loading-content h2 { color:var(--gold); font-size:21px; font-weight:normal; letter-spacing:4px; }
+.asset-loading-content progress {
+  width:100%; height:10px; margin-top:14px; appearance:none; -webkit-appearance:none;
+  background:#101512; border:1px solid #8b7040;
+}
+.asset-loading-content progress::-webkit-progress-bar { background:#101512; }
+.asset-loading-content progress::-webkit-progress-value { background:#49c7db; }
+.asset-loading-content progress::-moz-progress-bar { background:#49c7db; }
+.asset-loading-content p { margin:7px 0 12px; font-size:13px; }
+.asset-loading-content .btn { width:100%; }
+#activityPanel .scene-asset-status {
+  position:absolute; z-index:6; bottom:10px; left:50%; transform:translateX(-50%);
+  width:max-content; max-width:90%; padding:5px 12px; font-size:12px;
+  color:#f0cf87; background:#10231c; border:1px solid #8b7040;
+}
+
 #gameScreen .btn.story-entry {
   justify-content: center; flex: 0 0 auto; margin: 5px 12px;
   min-height: 40px; font-size: 14px; text-align: center;
@@ -3424,6 +3446,15 @@ body::before {
 </style>
 </head>
 <body>
+
+<section id="assetLoadingScreen" class="asset-loading-screen hidden" aria-labelledby="assetLoadingTitle">
+  <div class="asset-loading-content">
+    <h2 id="assetLoadingTitle" tabindex="-1">正在加载素材</h2>
+    <progress id="assetLoadingProgress" value="0" max="1" aria-label="素材加载进度"></progress>
+    <p id="assetLoadingStatus" role="status"></p>
+    <button id="assetLoadingRetry" class="btn hidden" type="button">重试加载</button>
+  </div>
+</section>
 
 <div id="createScreen" class="create-screen">
   <h2>修 仙 录</h2>
@@ -3509,6 +3540,7 @@ body::before {
     <div class="activity-person-standing" aria-hidden="true"></div>
     <div class="activity-npc" id="activityNpc" role="group" aria-label="附近人物"></div>
     <div class="activity-scene-label" id="activityScene">荒芜之地</div>
+    <button id="sceneAssetStatus" class="scene-asset-status hidden" type="button" onclick="loadActivityBackdrop()">正在加载场景</button>
     <div class="activity-runtime" aria-hidden="true">
       <span id="activityTitle">初入仙途</span><span id="activitySubtitle">静观天地，择路而行</span><span id="activityPeriod">第 1 / 1 年</span><span id="activityTime">修仙历 1 年</span><span id="activityGain">状态安稳</span><i id="activityProgress"></i><button id="activityStop" type="button" onclick="game.setActivity('idle')">结束行动</button>
     </div>
@@ -5556,7 +5588,9 @@ class Game {
     panel.dataset.scene = sceneKey;
     panel.dataset.action = type;
     panel.dataset.period = scenePeriod;
-    panel.style.setProperty('--activity-scene-bg', `url('${ACTIVITY_SCENES[sceneKey][scenePeriod]}')`);
+    panel.dataset.sceneAsset = ACTIVITY_SCENES[sceneKey][scenePeriod];
+    if (this === game) loadActivityBackdrop();
+    else panel.style.setProperty('--activity-scene-bg', `url('${panel.dataset.sceneAsset}')`);
     panel.classList.remove('activity-enter');
     requestAnimationFrame(() => panel.classList.add('activity-enter'));
   }
@@ -10896,6 +10930,104 @@ function refreshNames() { renderNameOptions(generateNameOptions()); }
 
 let pendingName = '', pendingGender = '', pendingOrigin = null;
 
+const gameImageRequests = new Map();
+
+function preloadGameImage(src) {
+  if (gameImageRequests.has(src)) return gameImageRequests.get(src);
+  const load = new Promise(resolve => {
+    const image = new Image();
+    image.onload = () => {
+      if (image.decode) image.decode().then(() => finish(true), () => finish(false));
+      else finish(true);
+    };
+    image.onerror = () => finish(false);
+    const timeout = setTimeout(() => finish(false), 18000);
+    function finish(success) {
+      clearTimeout(timeout);
+      image.onload = image.onerror = null;
+      resolve(success);
+    }
+    image.src = src;
+  });
+  gameImageRequests.set(src, load);
+  load.then(success => { if (!success) gameImageRequests.delete(src); });
+  return load;
+}
+
+async function loadActivityBackdrop() {
+  const panel = document.getElementById('activityPanel');
+  const status = document.getElementById('sceneAssetStatus');
+  const src = panel.dataset.sceneAsset;
+  if (!src) return;
+  status.classList.remove('hidden');
+  status.disabled = true;
+  status.textContent = '正在加载场景…';
+  const loaded = await preloadGameImage(src);
+  if (panel.dataset.sceneAsset !== src) return;
+  if (loaded) panel.style.setProperty('--activity-scene-bg', `url('${src}')`);
+  status.classList.toggle('hidden', loaded);
+  status.disabled = loaded;
+  status.textContent = '场景未加载 · 点此重试';
+}
+
+function startPlayableGame(name, gender, origin) {
+  const screen = document.getElementById('assetLoadingScreen');
+  const gameScreen = document.getElementById('gameScreen');
+  const status = document.getElementById('assetLoadingStatus');
+  const progress = document.getElementById('assetLoadingProgress');
+  const retry = document.getElementById('assetLoadingRetry');
+  const title = document.getElementById('assetLoadingTitle');
+  gameScreen.inert = true;
+  screen.classList.remove('hidden');
+  title.focus();
+  game.init(name, gender, origin);
+  const scene = document.getElementById('activityPanel').dataset.sceneAsset;
+  const assets = [
+    scene,
+    'assets/ui-frame-9slice-master-v1.png',
+    'assets/ui-status-jade-panel-v2.webp',
+    'assets/ui-log-paper-v1.webp',
+    'assets/activity-standing-person.png',
+    'assets/activity-meditate-person.png',
+    'assets/ui-action-map.webp',
+    'assets/ui-action-explore.webp',
+    'assets/ui-action-rest.webp',
+    'assets/ui-action-meditate.webp',
+    'assets/ui-action-breakthrough.webp',
+    'assets/ui-action-nearby-v1.webp',
+  ].filter(Boolean);
+
+  async function load() {
+    let completed = 0;
+    progress.max = assets.length;
+    progress.value = 0;
+    title.textContent = '正在加载素材';
+    retry.classList.add('hidden');
+    if (document.activeElement === retry) title.focus();
+    status.textContent = `0 / ${assets.length}`;
+    const results = await Promise.all(assets.map(async src => {
+      const success = await preloadGameImage(src);
+      if (success) status.textContent = `${++completed} / ${assets.length}`;
+      progress.value = completed;
+      return success;
+    }));
+    if (!results.every(Boolean)) {
+      title.textContent = '部分素材未加载';
+      status.textContent = `已加载 ${completed} / ${assets.length}。检查网络后可重试。`;
+      retry.classList.remove('hidden');
+      retry.focus();
+      return;
+    }
+    gameScreen.classList.remove('hidden');
+    gameScreen.inert = false;
+    screen.classList.add('hidden');
+    gameScreen.querySelector('.menu-btn')?.focus({ preventScroll:true });
+  }
+
+  retry.onclick = load;
+  load();
+}
+
 function startGame(name, gender) {
   if (!gender) {
     const r = document.querySelector('input[name="playerGender"]:checked');
@@ -10904,8 +11036,7 @@ function startGame(name, gender) {
   const saved = localStorage.getItem('xiuxian_player');
   if (saved) {
     document.getElementById('createScreen').classList.add('hidden');
-    document.getElementById('gameScreen').classList.remove('hidden');
-    game.init(name, gender);
+    startPlayableGame(name, gender);
     return;
   }
   pendingName = name;
@@ -10926,8 +11057,7 @@ function startGame(name, gender) {
 
 function confirmOrigin() {
   document.getElementById('originScreen').classList.add('hidden');
-  document.getElementById('gameScreen').classList.remove('hidden');
-  game.init(pendingName, pendingGender, pendingOrigin.id);
+  startPlayableGame(pendingName, pendingGender, pendingOrigin.id);
 }
 
 // ===== 地图 =====
