@@ -35,15 +35,17 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
-    const key = isGamePage ? home : request;
-    if (!isGamePage) {
+    const retry = !isGamePage && url.searchParams.has('retry');
+    if (retry) url.searchParams.delete('retry');
+    const key = isGamePage ? home : url.href;
+    if (!isGamePage && !retry) {
       const cached = await cache.match(key);
       if (cached) return cached;
     }
     try {
       const response = await fetch(request);
       if (response.ok && response.type === 'basic') {
-        await cache.put(key, response.clone()).catch(() => {});
+        event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
       }
       return response;
     } catch {

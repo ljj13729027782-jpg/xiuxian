@@ -154,6 +154,7 @@ body {
 .log-entry .player-name { color: #7dd3fc; text-decoration-color: #3b82f6; }
 .log-entry .dialogue { color: #fff; font-style: italic; }
 .log-entry .realm-text { color: var(--blue); }
+.log-entry.restored-log { white-space:pre-line; }
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }
@@ -3073,6 +3074,13 @@ body::before {
 .scene-simple-actor.is-npc .npc-paperdoll { width:100%; height:100%; }
 .event-illustration { display:block; width:100%; height:clamp(100px,18vh,180px); object-fit:cover; object-position:center; background:#091611; border:1px solid #aa8338; box-sizing:border-box; margin:0 0 6px; image-rendering:pixelated; }
 .npc-card .event-illustration { height:100px; margin-top:6px; }
+.event-art-frame .event-art-retry { width:100%; margin-bottom:6px; }
+.scene-simple-picture .scene-art-loading {
+  position:absolute; inset:0; z-index:4; display:grid; place-content:center; justify-items:center;
+  gap:8px; padding:14px; text-align:center; background:#10231c; color:var(--text);
+}
+.scene-popup:has(.scene-art-loading) { pointer-events:auto; }
+.scene-art-loading .btn { padding:6px 14px; }
 .npc-party-picker { min-width:0; }
 .npc-party-picker-title { margin:0 0 8px; color:var(--text-dim); font-size:13px; }
 .npc-party-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0; }
@@ -4975,6 +4983,9 @@ function getMaxMoveRange(realmIndex) {
 }
 
 function clearAllSaves() {
+  journalObserver?.disconnect();
+  journalObserver = null;
+  localStorage.removeItem('xiuxian_journal');
   localStorage.removeItem('xiuxian_player');
   localStorage.removeItem('xiuxian_memory');
   localStorage.removeItem('xiuxian_map');
@@ -4983,7 +4994,7 @@ function clearAllSaves() {
 // ========== NPC 类 ==========
 
 const NPC_HEAD_COUNTS = { '男': 3, '女': 2 };
-const NPC_BODY_COUNTS = { '男': 4, '女': 5 };
+const NPC_BODY_COUNTS = { '男': 4, '女': 8 };
 
 function hashNpcAppearanceSeed(value) {
   let h = 2166136261;
@@ -5034,7 +5045,7 @@ function getNpcHeadAsset(gender, index) {
 function getNpcBodyAsset(gender, index) {
   const group = gender === '女' ? 'female' : 'male';
   if (group === 'male' && index === 3) return 'assets/npc-parts/male/body-4.png?v=4';
-  if (group === 'female' && index === 4) return 'assets/npc-parts/female/body-canvas-5.webp';
+  if (group === 'female' && index >= 4) return `assets/npc-parts/female/body-canvas-${index + 1}.webp`;
   return `assets/npc-parts/${group}/body-canvas-${index + 1}.png?v=4`;
 }
 
@@ -5042,8 +5053,9 @@ function renderNpcPaperDoll(npc) {
   if (!npc) return '';
   const look = normalizeNpcAppearance(npc.appearance, npc.id, npc.gender);
   const head = getNpcHeadAsset(npc.gender, look.head);
-  const body = `<img class="npc-part npc-part-body" src="${getNpcBodyAsset(npc.gender, look.body)}" alt="">`;
-  return `<span class="npc-paperdoll" data-gender="${npc.gender === '女' ? '女' : '男'}" data-appearance-id="${npc.appearanceId || ''}" data-head="${look.head}" data-body="${look.body}">
+  const bodyIndex = npc.gender === '女' && look.body === 7 && (npc.isChild || npc.isMinor) ? 0 : look.body;
+  const body = `<img class="npc-part npc-part-body" src="${getNpcBodyAsset(npc.gender, bodyIndex)}" alt="">`;
+  return `<span class="npc-paperdoll" data-gender="${npc.gender === '女' ? '女' : '男'}" data-appearance-id="${npc.appearanceId || ''}" data-head="${look.head}" data-body="${bodyIndex}">
     ${body}
     <img class="npc-part npc-part-head" src="${head}" alt="">
   </span>`;
@@ -5551,7 +5563,21 @@ function eventArtMarkup(key, label) {
   const src = EVENT_ART[key];
   if (!src) return '';
   const alt = String(label || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  return `<img class="event-illustration" src="${src}" alt="${alt}" data-event-art="${key}" decoding="async">`;
+  return `<div class="event-art-frame">
+    <img class="event-illustration" src="${src}" alt="${alt}" data-event-art="${key}" decoding="async"
+      onload="this.classList.remove('hidden');this.nextElementSibling.classList.add('hidden')"
+      onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')">
+    <button class="btn event-art-retry hidden" type="button" onclick="retryEventArtwork(this)">配图未加载 · 重试</button>
+  </div>`;
+}
+
+function retryEventArtwork(button) {
+  const image = button.previousElementSibling;
+  const src = EVENT_ART[image.dataset.eventArt];
+  if (!src) return;
+  button.classList.add('hidden');
+  image.classList.remove('hidden');
+  image.src = `${src}?retry=${Date.now()}`;
 }
 
 function getNpcCombatArtContext(npc) {
@@ -5720,9 +5746,11 @@ class Game {
     this.updateMarketBtn();
     this.updateNpcBtn();
     this.setActivity('idle');
-    const o = ORIGINS.find(x => x.id === this.player.origin);
-    this.log(`【出身：${o ? o.name : '凡人'}】${o ? o.desc : ''}`, 'system');
-    this.log('你踏上了修仙之路，前方道阻且长。', 'system');
+    if (!restoreAdventureJournal(this)) {
+      const o = ORIGINS.find(x => x.id === this.player.origin);
+      this.log(`【出身：${o ? o.name : '凡人'}】${o ? o.desc : ''}`, 'system');
+      this.log('你踏上了修仙之路，前方道阻且长。', 'system');
+    }
     this.resolveFavorPromises();
     const resumedCell = this.mapSystem.getCell(this.mapSystem.playerX, this.mapSystem.playerY);
     if (resumedCell && resumedCell.ruin && resumedCell.ruin.bag) {
@@ -6464,13 +6492,18 @@ class Game {
     }
   }
 
-  log(text, type) {
+  log(text, type, restored = false) {
     const area = document.getElementById('logArea');
     const div = document.createElement('div');
     div.className = 'log-entry' + (type ? ' ' + type : '');
-    div.innerHTML = text;
+    if (restored) {
+      div.textContent = text;
+      div.classList.add('restored-log');
+    } else div.innerHTML = text;
     this.highlightLogNames(div);
     area.appendChild(div);
+    if (area.childElementCount > 300) area.firstElementChild.remove();
+    if (restored) return div;
     requestAnimationFrame(() => { area.scrollTop = area.scrollHeight; setTimeout(() => area.scrollTop = area.scrollHeight, 100); });
     return div;
   }
@@ -6847,6 +6880,7 @@ class Game {
     send.disabled = true;
     speak(`你：<span class="dialogue">"${escapeAiDialogue(msg)}"</span>`, 'player-speech');
     const pending = this.log(`<span style="color:var(--text-dim)">${escapeAiDialogue(npc.name)}思索中……</span>`, '');
+    pending.dataset.transientLog = '';
     let reply;
     try {
       reply = await aiChat(npc, msg);
@@ -10977,6 +11011,43 @@ function refreshNames() { renderNameOptions(generateNameOptions()); }
 
 let pendingName = '', pendingGender = '', pendingOrigin = null;
 
+const journalTypes = new Set(['system','danger','success','pink','combat','loot','player-speech']);
+let journalObserver;
+
+function restoreAdventureJournal(gameState) {
+  try {
+    const entries = JSON.parse(localStorage.getItem('xiuxian_journal'));
+    if (!Array.isArray(entries)) return false;
+    for (const entry of entries.slice(-300)) {
+      if (typeof entry?.text !== 'string' || !entry.text) continue;
+      gameState.log(entry.text.slice(0, 2500), journalTypes.has(entry.type) ? entry.type : '', true);
+    }
+    return document.getElementById('logArea').childElementCount > 0;
+  } catch {
+    return false;
+  }
+}
+
+function saveAdventureJournal() {
+  if (!journalObserver) return;
+  const area = document.getElementById('logArea');
+  const entries = [...area.children].flatMap(entry => {
+    if (entry.hasAttribute('data-transient-log')) return [];
+    const content = entry.cloneNode(true);
+    for (const br of content.querySelectorAll('br')) br.replaceWith('\n');
+    const text = content.textContent.trim().slice(0, 2500);
+    const type = [...entry.classList].find(name => journalTypes.has(name)) || '';
+    return text ? [{text, type}] : [];
+  });
+  try {
+    localStorage.setItem('xiuxian_journal', JSON.stringify(entries));
+  } catch (error) {
+    console.warn('历练记录未能保存', error);
+  }
+}
+
+window.addEventListener('pagehide', saveAdventureJournal);
+
 const gameImageRequests = new Map();
 
 function preloadGameImage(src) {
@@ -11028,6 +11099,10 @@ function startPlayableGame(name, gender, origin) {
   screen.classList.remove('hidden');
   title.focus();
   game.init(name, gender, origin);
+  journalObserver?.disconnect();
+  journalObserver = new MutationObserver(saveAdventureJournal);
+  journalObserver.observe(document.getElementById('logArea'), { childList:true, subtree:true, characterData:true });
+  saveAdventureJournal();
   const scene = document.getElementById('activityPanel').dataset.sceneAsset;
   const assets = [
     scene,
@@ -11066,6 +11141,8 @@ function startPlayableGame(name, gender, origin) {
       return;
     }
     gameScreen.classList.remove('hidden');
+    const journal = document.getElementById('logArea');
+    journal.scrollTop = journal.scrollHeight;
     gameScreen.inert = false;
     screen.classList.add('hidden');
     gameScreen.querySelector('.menu-btn')?.focus({ preventScroll:true });
@@ -13169,23 +13246,18 @@ function showScenePopup(type, title, duration, preserve = false) {
   const sceneType = EVENT_ART[type] || ['meditate','breakthrough','explore','combat','monster','loot','dual','bond','danger','success'].includes(type)
     ? type : 'success';
   const dur = Math.max(Number(duration) || 1800, 1400);
-  const panel = document.getElementById('activityPanel');
-  const currentSceneBg = panel
-    ? getComputedStyle(panel).getPropertyValue('--activity-scene-bg').trim()
-    : '';
+  const activityBackdrop = document.getElementById('activityPanel')?.dataset?.sceneAsset;
   const actionPictures = {
-    meditate: "url('assets/activity-meditate.webp')",
-    breakthrough: "url('assets/scene-spirit-vein-v2.webp')",
-    explore: currentSceneBg || "url('assets/scene-wilderness-day-v2.webp')",
-    combat: "url('assets/cinematic-combat-v2.webp')",
-    monster: `url('${EVENT_ART.monster}')`,
-    danger: "url('assets/scene-wilderness-day-v2.webp')",
-    loot: "url('assets/scene-paradise-v2.webp')",
-    success: "url('assets/scene-paradise-v2.webp')",
-    dual: "url('assets/cinematic-dual-v2.webp')",
-    bond: `url('${EVENT_ART.bond}')`
+    meditate:'assets/activity-meditate.webp',
+    breakthrough:'assets/scene-spirit-vein-v2.webp',
+    explore:activityBackdrop || 'assets/scene-wilderness-day-v2.webp',
+    combat:'assets/cinematic-combat-v2.webp',
+    danger:'assets/scene-wilderness-day-v2.webp',
+    loot:'assets/scene-paradise-v2.webp',
+    success:'assets/scene-paradise-v2.webp',
+    dual:'assets/cinematic-dual-v2.webp',
   };
-  for (const [key, path] of Object.entries(EVENT_ART)) actionPictures[key] = `url('${path}')`;
+  const src = EVENT_ART[sceneType] || actionPictures[sceneType] || actionPictures.success;
   const safeTitle = String(title || '').replace(/[&<>"']/g, ch => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
   })[ch]);
@@ -13198,19 +13270,47 @@ function showScenePopup(type, title, duration, preserve = false) {
 
   el.className = `scene-popup scene-simple scene-${sceneType}`;
   el.innerHTML = `
-    <div class="scene-simple-picture">${actors}</div>
+    <div class="scene-simple-picture">${actors}
+      <div class="scene-art-loading">
+        <p role="status">正在加载配图…</p>
+        <button class="btn btn-sm hidden" type="button">重试配图</button>
+        <button class="btn btn-sm" type="button">继续</button>
+      </div>
+    </div>
     <div class="scene-simple-title">${safeTitle}</div>`;
-  el.querySelector('.scene-simple-picture').style.backgroundImage = actionPictures[sceneType];
-
-  el._sceneExitTimer = setTimeout(() => el.classList.add('cinema-leave'), dur - 400);
-  el._sceneHideTimer = setTimeout(() => {
+  const loading = el.querySelector('.scene-art-loading');
+  const message = loading.querySelector('p');
+  const [retry, skip] = loading.querySelectorAll('button');
+  const finish = () => {
+    clearTimeout(el._sceneExitTimer);
+    clearTimeout(el._sceneHideTimer);
     el.className = 'scene-popup hidden';
     el.innerHTML = '';
     el._sceneActive = false;
     el._sceneProtected = false;
-    const next = el._sceneQueue && el._sceneQueue.shift();
+    const next = el._sceneQueue?.shift();
     if (next) showScenePopup(next.type, next.title, next.duration, next.preserve);
-  }, dur);
+  };
+  function load(imageSrc = src) {
+    message.textContent = '正在加载配图…';
+    retry.classList.add('hidden');
+    preloadGameImage(imageSrc).then(ready => {
+      if (!loading.isConnected) return;
+      if (!ready) {
+        message.textContent = '配图暂未加载';
+        retry.classList.remove('hidden');
+        return;
+      }
+      loading.parentElement.style.backgroundImage = `url('${imageSrc}')`;
+      loading.remove();
+      el._sceneExitTimer = setTimeout(() => el.classList.add('cinema-leave'), dur - 400);
+      el._sceneHideTimer = setTimeout(finish, dur);
+    });
+  }
+  retry.onclick = () => load(`${src}?retry=${Date.now()}`);
+  skip.onclick = finish;
+  load();
+
 }
 
 const AI_PRIMARY_MODEL = 'qwen4-35b-a3b';
@@ -13423,11 +13523,13 @@ ${isConcubine ? `【侍妾/男宠特别规则】
 }
 
 function exportSave() {
+  saveAdventureJournal();
   document.getElementById('menuDropdown').classList.remove('show');
   const data = {
     player: localStorage.getItem('xiuxian_player'),
     memory: localStorage.getItem('xiuxian_memory'),
     map: localStorage.getItem('xiuxian_map'),
+    journal: localStorage.getItem('xiuxian_journal'),
   };
   const str = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
   const ta = document.createElement('textarea');
@@ -13451,6 +13553,10 @@ function importSave() {
     if (data.player) localStorage.setItem('xiuxian_player', data.player);
     if (data.memory) localStorage.setItem('xiuxian_memory', data.memory);
     if (data.map) localStorage.setItem('xiuxian_map', data.map);
+    journalObserver?.disconnect();
+    journalObserver = null;
+    if (typeof data.journal === 'string') localStorage.setItem('xiuxian_journal', data.journal);
+    else localStorage.removeItem('xiuxian_journal');
     location.reload();
   } catch(e) {
     alert('存档格式错误！');
