@@ -4994,7 +4994,7 @@ function clearAllSaves() {
 // ========== NPC 类 ==========
 
 const NPC_HEAD_COUNTS = { '男': 3, '女': 2 };
-const NPC_BODY_COUNTS = { '男': 4, '女': 8 };
+const NPC_BODY_COUNTS = { '男': 4, '女': 10 };
 
 function hashNpcAppearanceSeed(value) {
   let h = 2166136261;
@@ -5053,7 +5053,7 @@ function renderNpcPaperDoll(npc) {
   if (!npc) return '';
   const look = normalizeNpcAppearance(npc.appearance, npc.id, npc.gender);
   const head = getNpcHeadAsset(npc.gender, look.head);
-  const bodyIndex = npc.gender === '女' && look.body === 7 && (npc.isChild || npc.isMinor) ? 0 : look.body;
+  const bodyIndex = npc.gender === '女' && look.body >= 7 && (npc.isChild || npc.isMinor) ? 0 : look.body;
   const body = `<img class="npc-part npc-part-body" src="${getNpcBodyAsset(npc.gender, bodyIndex)}" alt="">`;
   return `<span class="npc-paperdoll" data-gender="${npc.gender === '女' ? '女' : '男'}" data-appearance-id="${npc.appearanceId || ''}" data-head="${look.head}" data-body="${bodyIndex}">
     ${body}
