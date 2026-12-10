@@ -3456,10 +3456,6 @@ body::before {
   color:#f0cf87; background:#10231c; border:1px solid #8b7040;
 }
 
-#gameScreen .btn.story-entry {
-  justify-content: center; flex: 0 0 auto; margin: 5px 12px;
-  min-height: 40px; font-size: 14px; text-align: center;
-}
 </style>
 </head>
 <body>
@@ -3563,9 +3559,9 @@ body::before {
     </div>
   </section>
   <div class="world-year-bar">
-    修仙历 <span id="worldYear">1</span> 年
+    <span class="world-year-label">修仙历 <span id="worldYear">1</span> 年</span>
+    <button type="button" id="storyEntry" class="btn task-entry" onclick="showCurrentTasks(this)" aria-haspopup="dialog">当前任务</button>
   </div>
-  <button type="button" id="storyEntry" class="btn story-entry hidden" onclick="openStoryDialog()" aria-haspopup="dialog"></button>
   <div id="logArea" class="log-area"></div>
   <div class="actions">
     <div id="mainActions">
@@ -3911,10 +3907,23 @@ body::before {
   margin:0;
 }
 #gameScreen > .world-year-bar {
+  position:relative; display:grid; place-items:center; padding:0;
   flex:0 0 34px;
   height:34px;
   min-height:34px;
 }
+#gameScreen > .world-year-bar::before,
+#gameScreen > .world-year-bar::after { content:none; }
+#gameScreen > .world-year-bar .world-year-label { white-space:nowrap; }
+#gameScreen > .world-year-bar .task-entry {
+  position:absolute; inset-block:1px; inset-inline-end:6px;
+  width:auto; min-height:0; height:auto; margin:0; padding:0 9px;
+  font-size:11px; letter-spacing:.5px; white-space:nowrap;
+}
+#playerStatusModal .current-task-list { display:grid; gap:8px; }
+#playerStatusModal .current-task-detail { margin-top:4px; font-size:13px; color:var(--text); }
+#playerStatusModal .current-task-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+#playerStatusModal .current-task-actions .btn { width:auto; min-height:32px; padding-inline:10px; }
 #gameScreen > .log-area {
   flex:1 1 0;
   height:0;
@@ -8511,6 +8520,19 @@ class Game {
       site.x === this.mapSystem.playerX && site.y === this.mapSystem.playerY) ? 1.12 : 1;
   }
 
+  pendingMainStorySites() {
+    const story = this.player.mainStory;
+    if (!story?.sites || story.ending) return [];
+    if (story.retest && story.retest.length < 4) {
+      const offset = 2 * Math.floor(story.retest.length / 2);
+      return story.sites.filter((site, index) => !story.retest.includes(offset + index));
+    }
+    if (story.invited && story.observed?.length !== 2) {
+      return story.sites.filter((site, index) => !story.observed?.includes(index));
+    }
+    return story.ledger && !story.ledgerReturned ? story.sites.slice(0, 1) : [];
+  }
+
   mainStoryHint() {
     const p = this.player;
     const story = p.mainStory;
@@ -8518,6 +8540,7 @@ class Game {
     if (story.ending) return '回看终章';
     if (story.finalReady) return '最后的飞升 · 作出决定';
     if (story.conclusion && !story.truthRead) return '查阅飞升记录';
+    if (story.truthRead) return '修至渡劫大圆满';
     if (story.retest && story.retest.length < 4) return `复测灵气（${story.retest.length}/4）`;
     if (story.invited && (story.observed?.length || 0) < 2) return `调查观测点（${story.observed?.length || 0}/2）`;
     if (story.ledger && !story.ledgerReturned) return '去青崖交还旧账簿';
@@ -8535,8 +8558,7 @@ class Game {
       invited:'阅读沈砚的私信', farewell:'继续剧情 · 天亮以后', delivery:'剧情 · 送还断玉',
     }[stage];
     const label = farewell || this.mainStoryHint() || (stage === 'complete' ? '回看 · 天亮以后' : '');
-    button.classList.toggle('hidden', !label);
-    button.textContent = label;
+    button.title = label || '查看当前任务';
   }
 
   receiveFarewellLetter() {
@@ -11514,6 +11536,11 @@ function renderMap() {
   const moveRange = getMaxMoveRange(game.player.realmIndex);
   const reachable = ms.getReachable(ms.playerX, ms.playerY, moveRange);
   const reachSet = new Set(reachable.map(c => `${c.x},${c.y}`));
+  const taskMarkers = game.pendingMainStorySites().map(site => ({ ...site, mark:'查' }));
+  const bounty = game.player.bountyTask;
+  if (bounty && !bounty.done) taskMarkers.push({ ...bounty, name:'悬赏目标', mark:'悬' });
+  const appointment = activeTaskAppointment();
+  if (appointment) taskMarkers.push({ ...appointment, name:'约见地点', mark:'约' });
 
   const corner = document.createElement('div');
   corner.className = 'map-label';
@@ -11534,14 +11561,13 @@ function renderMap() {
       const cell = ms.grid[y][x];
       const div = document.createElement('div');
       div.className = `map-cell qi-${cell.qi}`;
-      const story = game.player.mainStory;
-      const target = !story?.ending && story?.sites?.find(site => site.x === x && site.y === y);
-      if (target) {
+      const markers = taskMarkers.filter(point => point.x === x && point.y === y);
+      if (markers.length) {
         div.classList.add('main-story-target');
-        div.title = target.name;
+        div.title = markers.map(point => point.name).join(' · ');
         const mark = document.createElement('span');
         mark.className = 'main-story-map-mark';
-        mark.textContent = '查';
+        mark.textContent = markers.map(point => point.mark).join('');
         div.appendChild(mark);
       }
       if (cell.type === 'market') div.classList.add('market');
@@ -11572,10 +11598,10 @@ function renderMap() {
   const locDesc = curCell.type === 'market' ? '坊市' : `灵气：${QI_NAMES[curCell.qi]}（x${QI_MULT[curCell.qi]}）`;
   const storyHint = game.player.farewellStory?.stage === 'delivery' ? '　剧情：前往任意坊市送还断玉'
     : game.mainStoryHint() ? `　剧情：${game.mainStoryHint()}` : '';
-  const appointment = game.player.aiAppointment;
+  const bountyHint = bounty && !bounty.done ? `　悬赏点（${bounty.x+1},${bounty.y+1}）` : '';
   const appointmentHint = appointment
     ? `　赴约点（${appointment.x + 1},${appointment.y + 1}），修仙历 ${appointment.dueYear} 至 ${appointment.expiresYear} 年，抵达后探索` : '';
-  document.getElementById('mapInfo').innerHTML = `<strong>当前位置（${ms.playerX+1},${ms.playerY+1}）</strong>　<em>${locDesc}</em>　可行 ${moveRange} 格${storyHint}${appointmentHint}`;
+  document.getElementById('mapInfo').innerHTML = `<strong>当前位置（${ms.playerX+1},${ms.playerY+1}）</strong>　<em>${locDesc}</em>　可行 ${moveRange} 格${storyHint}${bountyHint}${appointmentHint}`;
 }
 
 // ===== 记忆录 =====
@@ -13338,14 +13364,110 @@ function setQuickNavActive(key) {
   document.querySelectorAll('.quick-nav-btn').forEach(btn => btn.classList.toggle('is-active', btn.dataset.nav === key));
 }
 
-let npcStatusTrigger = null;
+let statusModalTrigger = null;
+
+function activeTaskAppointment() {
+  const p = game.player;
+  const appointment = p.aiAppointment;
+  if (!appointment || (p.worldYear || 1) > appointment.expiresYear) return null;
+  const npc = game.memoryStore.getById(appointment.npcId);
+  return npc?.isAlive && (appointment.coerced || npc.getRelation(p.id) >= 0) ? appointment : null;
+}
+
+function showCurrentTasks(trigger) {
+  const p = game.player;
+  if (!p || game.isDead) return;
+  const modal = document.getElementById('playerStatusModal');
+  const body = document.getElementById('playerStatusBody');
+  const list = document.createElement('div');
+  list.className = 'current-task-list';
+  statusModalTrigger = trigger;
+  document.getElementById('playerStatusTitle').textContent = '当前任务';
+
+  const openMap = () => { closePlayerStatus(); showMap(); };
+  const openStory = () => { closePlayerStatus(); openStoryDialog(); };
+  const { playerX, playerY } = game.mapSystem;
+  const atMarket = game.mapSystem.isMarket(playerX, playerY);
+  const canOpenStory = !game.inEncounter;
+  function addTask(kind, title, detail, actions = []) {
+    const card = document.createElement('section');
+    card.className = 'status-stat';
+    const category = document.createElement('span');
+    category.textContent = kind;
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const text = document.createElement('p');
+    text.className = 'current-task-detail';
+    text.textContent = detail;
+    card.append(category, heading, text);
+    if (actions.length) {
+      const row = document.createElement('div');
+      row.className = 'current-task-actions';
+      for (const [label, action] of actions) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-sm';
+        button.textContent = label;
+        button.onclick = action;
+        row.appendChild(button);
+      }
+      card.appendChild(row);
+    }
+    list.appendChild(card);
+  }
+
+  const farewell = p.farewellStory?.stage;
+  const mainHint = game.mainStoryHint();
+  const targets = game.pendingMainStorySites();
+  const sites = targets.map(site => `${site.name}（${site.x + 1}，${site.y + 1}）`).join('、');
+  if (farewell === 'delivery') {
+    addTask('主线', '送还沈砚的断玉', atMarket ? '打开剧情，把断玉交给沈砚的妹妹。' : '前往任意坊市，再打开剧情交还断玉。',
+      atMarket ? (canOpenStory ? [['继续剧情',openStory]] : []) : [['打开地图',openMap]]);
+  } else if (farewell === 'invited' || farewell === 'farewell') {
+    addTask('主线', '天亮以后', canOpenStory ? '沈砚约你天亮前到后山私下相见。' : '处理完眼前的事件后，再去赴约。', canOpenStory ? [['继续剧情',openStory]] : []);
+  } else if (mainHint || farewell === 'complete') {
+    const detail = sites ? `前往${sites}，抵达后点「探索」。` :
+      p.mainStory?.finalReady && !p.mainStory.ending ? '从剧情页决定接下来怎么做。' :
+      p.mainStory?.truthRead && !p.mainStory.ending ? '到渡劫大圆满后，回来开启终章。' :
+      canOpenStory ? '打开剧情查看已记录的线索。' : '处理完眼前的事件后，可回看剧情。';
+    addTask('主线', mainHint || '天亮以后', detail,
+      [...(sites ? [['打开地图',openMap]] : []), ...(canOpenStory ? [[sites ? '回看线索' : '打开剧情',openStory]] : [])]);
+  }
+  const bounty = p.bountyTask;
+  if (bounty) {
+    const claim = () => { closePlayerStatus(); showMarket('bounty'); };
+    addTask('悬赏', bounty.desc, bounty.done ? `前往坊市悬赏榜领取 ${bounty.reward} 灵石。` :
+      `前往（${bounty.x + 1}，${bounty.y + 1}）探索，奖励 ${bounty.reward} 灵石。`,
+      [bounty.done && atMarket && !game.inEncounter ? ['去领奖',claim] : ['打开地图',openMap]]);
+  }
+  const appointment = activeTaskAppointment();
+  if (appointment) {
+    const npc = game.memoryStore.getById(appointment.npcId);
+    addTask('约见', npc.name + (appointment.kind === 'travel' ? ' · 同行历练' : ' · 赴约相见'),
+      `修仙历 ${appointment.dueYear} 至 ${appointment.expiresYear} 年，到（${appointment.x + 1}，${appointment.y + 1}）后点「探索」。`,
+      [['打开地图',openMap]]);
+  }
+  if (p.shortGoal) {
+    const progress = game.getShortGoalProgress();
+    addTask('近期目标', `${p.shortGoal.label}（${progress.current}/${progress.total}）`, `${p.shortGoal.desc}。完成后自动领取奖励。`);
+  }
+  if (!list.childElementCount) {
+    const empty = document.createElement('p');
+    empty.className = 'empty-text';
+    empty.textContent = '暂无进行中的任务。';
+    list.appendChild(empty);
+  }
+  body.replaceChildren(list);
+  modal.classList.add('show');
+  modal.querySelector('.modal-close').focus();
+}
 
 function showLoggedNpcStatus(snapshot, trigger) {
   const npc = game.memoryStore.getById(snapshot.id) || snapshot;
   const modal = document.getElementById('playerStatusModal');
   const relation = getRelationLabel(npc.getRelation(game.player.id), npc.gender !== game.player.gender, npc.isChild, npc.id);
   const power = getRealmCombatPower(npc.realmIndex, npc.stageIndex);
-  npcStatusTrigger = trigger;
+  statusModalTrigger = trigger;
   document.getElementById('playerStatusTitle').textContent = '人物资料';
   document.getElementById('playerStatusBody').innerHTML = `
     <div class="status-hero">
@@ -13362,7 +13484,7 @@ function showLoggedNpcStatus(snapshot, trigger) {
 }
 
 function showPlayerStatus() {
-  npcStatusTrigger = null;
+  statusModalTrigger = null;
   document.getElementById('playerStatusTitle').textContent = '角色状态';
   setQuickNavActive('status');
   const p = game.player;
@@ -13404,8 +13526,8 @@ function showPlayerStatus() {
 function closePlayerStatus() {
   document.getElementById('playerStatusModal').classList.remove('show');
   setQuickNavActive();
-  npcStatusTrigger?.focus({ preventScroll:true });
-  npcStatusTrigger = null;
+  statusModalTrigger?.focus({ preventScroll:true });
+  statusModalTrigger = null;
 }
 function showSaveCenter() { setQuickNavActive('save'); document.getElementById('saveCenterModal').classList.add('show'); }
 function closeSaveCenter() { document.getElementById('saveCenterModal').classList.remove('show'); setQuickNavActive(); }
