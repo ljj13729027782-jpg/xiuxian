@@ -3861,45 +3861,72 @@ body::before {
 #playerStatusModal .status-grid { gap:8px; }
 #playerStatusModal .status-stat { padding:11px; }
 #playerStatusModal.is-npc-profile .modal {
-  width:min(calc(100vw - 28px),346px);
-  padding:0; border:1px solid #a27c3d; border-radius:2px;
-  background:#0c2119; box-shadow:0 14px 40px #0009;
+  width:min(calc(100vw - 28px),400px);
+  padding:4px; border:1px solid #bd9551; border-radius:4px;
+  background:#101f19; box-shadow:0 0 0 1px #7a5b31,0 14px 40px #0009;
 }
 #playerStatusModal.is-npc-profile .modal::before,
 #playerStatusModal.is-npc-profile .modal::after { content:none; }
 #playerStatusModal.is-npc-profile .modal-header {
-  min-height:43px; padding:5px 12px 5px 16px;
-  border:0; border-bottom:1px solid #766037; box-shadow:none;
-  background:#10291f;
+  position:absolute; inset:5px 5px auto auto; min-height:0; padding:0;
+  border:0; box-shadow:none; background:none;
 }
 #playerStatusModal.is-npc-profile .modal-header h3 {
-  font-size:13px; letter-spacing:2px; text-shadow:none; color:#e4c990;
+  position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%);
+}
+#playerStatusModal.is-npc-profile .modal-close {
+  width:40px; height:40px; border:0; background:transparent; box-shadow:none; clip-path:none;
 }
 #playerStatusModal.is-npc-profile .modal-body {
-  padding:16px; background:linear-gradient(180deg,#112d22,#0a1e17);
+  padding:clamp(15px,5vw,25px);
+  padding-top:30px;
+  border:1px solid #846c40;
+  background:linear-gradient(155deg,#162d24e8,#101f19ed),url('assets/ui-status-jade-panel.webp') center/cover;
 }
 .npc-profile-identity {
-  display:grid; grid-template-columns:62px minmax(0,1fr);
-  align-items:center; gap:13px;
+  display:grid; grid-template-columns:minmax(76px,42%) minmax(0,1fr);
+  align-items:start; gap:clamp(10px,4vw,17px);
 }
-.npc-profile-identity .npc-card-avatar { width:62px; height:82px; }
+.npc-profile-identity .npc-card-avatar {
+  position:relative; width:100%; height:auto; aspect-ratio:4/5;
+  border-color:#b69351;
+}
 .npc-profile-identity .npc-card-avatar .npc-paperdoll {
-  width:120px; height:180px; margin:-6px 0 0 -30px;
-  image-rendering:auto;
+  position:absolute; width:150%; height:195%;
+  left:-25%; top:-7%; margin:0; image-rendering:auto;
 }
-.npc-profile-name { font-size:21px; line-height:1.3; font-weight:700; color:#f2cd78; overflow-wrap:anywhere; }
-.npc-profile-origin { color:#c4c7af; font-size:13px; margin-top:3px; overflow-wrap:anywhere; }
-.npc-profile-relation {
-  display:inline-block; margin-top:6px; padding:1px 7px;
-  background:#294233; color:#ecd096; font-size:12px; line-height:1.55;
+.npc-profile-name {
+  margin:0 0 7px; color:#f1d292; font:700 clamp(22px,6vw,30px)/1.2 "Songti SC","Noto Serif CJK SC",serif;
+  overflow-wrap:anywhere;
 }
-.npc-profile-stats {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
-  margin-top:13px; padding-top:10px; border-top:1px solid #6b5b38;
+.npc-profile-stats { display:grid; gap:4px; }
+.npc-profile-stats > div { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:baseline; gap:6px; }
+.npc-profile-stats dt { padding:1px 4px; color:#f2d795; background:#435038; border:1px solid #677050; font-size:11px; }
+.npc-profile-stats dd { margin:0; font-size:14px; color:#f5e7c8; overflow-wrap:anywhere; }
+.npc-timeline { margin-top:26px; }
+.npc-timeline h4 {
+  display:flex; align-items:center; gap:9px; text-align:center;
+  color:#f1ce82; font:700 19px/1.3 "Songti SC","Noto Serif CJK SC",serif;
+  margin-bottom:15px;
 }
-.npc-profile-stats > div + div { border-left:1px solid #6b5b38; padding-left:14px; }
-.npc-profile-stats dt { color:#c4c7af; font-size:12px; }
-.npc-profile-stats dd { color:#f4e4c5; font-size:16px; font-weight:700; margin:1px 0 0; overflow-wrap:anywhere; }
+.npc-timeline h4::before,.npc-timeline h4::after {
+  content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,#b89758);
+}
+.npc-timeline h4::after { transform:rotate(180deg); }
+.npc-timeline ol { list-style:none; margin:0 0 0 9px; padding:0; }
+.npc-timeline li { position:relative; padding:0 0 14px 17px; border-left:1px solid #806a3f; }
+.npc-timeline li:last-child { padding-bottom:0; border-color:transparent; }
+.npc-timeline li::before {
+  content:""; position:absolute; top:6px; left:-5px; width:8px; height:8px;
+  border:1px solid #d9b574; border-radius:50%; background:#9b7845;
+}
+.npc-timeline ol:first-of-type > li:first-child::before { background:#fbe4a6; box-shadow:0 0 8px #eac276; }
+.npc-timeline-year { display:block; font-size:12px; color:#e4bd76; }
+.npc-timeline li p, .npc-timeline-empty { font-size:15px; line-height:1.55; color:#f5e7c8; overflow-wrap:anywhere; }
+.npc-timeline details { margin-top:10px; color:#ebcf91; font-size:13px; }
+.npc-timeline summary { cursor:pointer; padding:4px 0; }
+.npc-timeline details ol { margin-top:9px; }
+.npc-timeline details li:first-child::before { box-shadow:none; background:#9b7845; }
 #saveCenterModal .save-action { min-height:70px; padding:12px 16px; }
 
 /* 战斗弹窗：画面与内容框同宽铺满，并使用完整金纹边框。 */
@@ -5163,6 +5190,7 @@ class NPC {
     // 旧存档没有此字段时自动补为空数组，最多保留最近八条关键往事。
     this.memories = Array.isArray(d.memories) ? d.memories.slice(-8) : [];
     this.keyMemories = Array.isArray(d.keyMemories) ? d.keyMemories.slice(-12) : [];
+    this.profileMemories = Array.isArray(d.profileMemories) ? d.profileMemories.slice(-12) : [];
     this.lastDialogue = d.lastDialogue || '';
     this.lastReply = d.lastReply || '';
   }
@@ -5991,9 +6019,15 @@ class Game {
       npc.memories.push(text);
       if (npc.memories.length > 8) npc.memories.shift();
     }
-    if (!kind) return;
     const generation = this.player.generation || 1;
     const year = this.player.worldYear || 1;
+    npc.profileMemories ||= [];
+    const latest = npc.profileMemories.at(-1);
+    if (latest?.text !== text || latest.year !== year || latest.generation !== generation) {
+      npc.profileMemories.push({ text, year, generation });
+      if (npc.profileMemories.length > 12) npc.profileMemories.shift();
+    }
+    if (!kind) return;
     npc.keyMemories ||= [];
     const previous = npc.keyMemories[npc.keyMemories.length - 1];
     if (previous?.text === text && previous.kind === kind && previous.generation === generation) return;
@@ -13519,19 +13553,41 @@ function showLoggedNpcStatus(snapshot, trigger) {
   const power = getRealmCombatPower(npc.realmIndex, npc.stageIndex);
   statusModalTrigger = trigger;
   document.getElementById('playerStatusTitle').textContent = '人物资料';
+  const generation = game.player.generation || 1;
+  const dated = [...(npc.profileMemories || [])].reverse().concat([...(npc.keyMemories || [])].reverse())
+    .filter(entry => entry.generation === generation && Number.isInteger(entry.year) && typeof entry.text === 'string')
+    .sort((a,b) => b.year - a.year);
+  const known = new Set();
+  const timeline = dated.filter(entry => {
+    const key = `${entry.year}:${entry.text}`;
+    if (known.has(key)) return false;
+    known.add(key);
+    return true;
+  }).slice(0,12);
+  if (!timeline.length && generation === 1) {
+    timeline.push(...(npc.memories || []).slice().reverse().filter(text => typeof text === 'string').map(text => ({text})));
+  }
+  const renderMemories = entries => entries.map(entry => `<li>
+    <span class="npc-timeline-year">${entry.year ? `修仙历 ${entry.year} 年` : '年份未记'} </span>
+    <p>${escapeAiDialogue(entry.text)}</p></li>`).join('');
   document.getElementById('playerStatusBody').innerHTML = `
     <div class="npc-profile-identity">
       <div class="npc-card-avatar" aria-hidden="true">${renderNpcPaperDoll(npc)}</div>
       <div>
         <p class="npc-profile-name">${escapeAiDialogue(npc.name)}</p>
-        <p class="npc-profile-origin">${escapeAiDialogue(npc.sect || '散修')}${npc.isAlive ? '' : ' · 已陨落'}</p>
-        <span class="npc-profile-relation" aria-label="与主角关系：${escapeAiDialogue(relation)}">${escapeAiDialogue(relation)}</span>
+        <dl class="npc-profile-stats">
+          <div><dt>关系</dt><dd>${escapeAiDialogue(relation)}</dd></div>
+          <div><dt>门派</dt><dd>${escapeAiDialogue(npc.sect || '散修')}${npc.isAlive ? '' : ' · 已陨落'}</dd></div>
+          <div><dt>境界</dt><dd>${npc.getRealmName()}</dd></div>
+          <div><dt>战力</dt><dd>${power}</dd></div>
+        </dl>
       </div>
     </div>
-    <dl class="npc-profile-stats">
-      <div><dt>修为</dt><dd>${npc.getRealmName()}</dd></div>
-      <div><dt>战力</dt><dd>${power}</dd></div>
-    </dl>`;
+    <section class="npc-timeline">
+      <h4>与你的往事</h4>
+      ${timeline.length ? `<ol>${renderMemories(timeline.slice(0,3))}</ol>` : '<p class="npc-timeline-empty">暂无共同往事。</p>'}
+      ${timeline.length > 3 ? `<details><summary>查看全部</summary><ol>${renderMemories(timeline.slice(3))}</ol></details>` : ''}
+    </section>`;
   modal.classList.add('show','is-npc-profile');
   modal.querySelector('.modal-close').focus();
 }
