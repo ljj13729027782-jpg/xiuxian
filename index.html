@@ -5045,6 +5045,7 @@ function getNpcHeadAsset(gender, index) {
 function getNpcBodyAsset(gender, index) {
   const group = gender === '女' ? 'female' : 'male';
   if (group === 'male' && index === 3) return 'assets/npc-parts/male/body-4.png?v=4';
+  if (group === 'female' && index >= 8) return `assets/npc-parts/female/body-canvas-${index + 1}-v2.webp`;
   if (group === 'female' && index >= 4) return `assets/npc-parts/female/body-canvas-${index + 1}.webp`;
   return `assets/npc-parts/${group}/body-canvas-${index + 1}.png?v=4`;
 }
