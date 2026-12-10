@@ -3034,10 +3034,17 @@ body::before {
   height:100dvh;
   padding:20px;
   gap:18px;
-  background:rgba(0,0,0,.94);
-  animation:sceneFadeIn 300ms ease-out both;
+  background:#070b09;
+  animation:none;
 }
-.scene-simple.cinema-leave { animation:cinemaClose 400ms ease-out both; }
+.scene-simple:not(.cinema-leave) > * {
+  animation:sceneCardEnter 180ms ease-out both;
+}
+.scene-simple.cinema-leave > * {
+  animation:sceneCardExit 160ms ease-in both;
+}
+@keyframes sceneCardEnter { from { transform:translateY(5px); } to { transform:none; } }
+@keyframes sceneCardExit { from { transform:none; } to { transform:translateY(4px); } }
 .scene-simple-picture {
   position:relative;
   width:min(92%,460px);
@@ -3205,7 +3212,7 @@ body::before {
   text-shadow:0 2px #2d2110;
 }
 @media (prefers-reduced-motion:reduce) {
-  .scene-popup.scene-simple { animation:none!important; }
+  .scene-popup.scene-simple > * { animation:none!important; }
 }
 /* 随从只计数，不占用场景人物位：底排为“侍 / 当前位置 / 傀”。 */
 #gameScreen .header .character-card {
@@ -13787,7 +13794,7 @@ function showScenePopup(type, title, duration, preserve = false) {
     const next = el._sceneQueue?.shift();
     if (next) showScenePopup(next.type, next.title, next.duration, next.preserve);
   };
-  el._sceneExitTimer = setTimeout(() => el.classList.add('cinema-leave'), dur - 400);
+  el._sceneExitTimer = setTimeout(() => el.classList.add('cinema-leave'), dur - 160);
   el._sceneHideTimer = setTimeout(finish, dur);
   preloadGameImage(src).then(ready => {
     if (ready && picture.isConnected && !el.classList.contains('cinema-leave')) {
