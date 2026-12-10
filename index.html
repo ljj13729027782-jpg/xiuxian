@@ -526,6 +526,8 @@ body { background:#061426; border-left:1px solid #102b49; border-right:1px solid
 .map-cell.market::after { content:'市'; color:#ffd06b; font-size:9px; font-weight:bold; text-shadow:0 1px #351327; }
 .map-cell.has-rift { box-shadow: inset 0 0 6px #e67e22; animation: pulse 1s infinite; }
 .map-cell.has-herb { box-shadow: inset 0 0 4px var(--green); }
+.map-cell.main-story-target { outline:2px solid #f1d17d; outline-offset:-2px; }
+.main-story-map-mark { position:absolute; right:1px; bottom:0; font-size:9px; color:#fff0b5; line-height:1; pointer-events:none; }
 .map-cell.has-ruin { box-shadow:inset 0 0 7px #d98632; background:#49331d !important; }
 .map-cell.sect-good { background:linear-gradient(135deg,#174331,#205640) !important; }
 .map-cell.sect-evil { background:linear-gradient(135deg,#481f27,#5d2830) !important; }
@@ -4063,7 +4065,7 @@ body::before {
 @media(max-width:420px){ .sect-hero{grid-template-columns:68px minmax(0,1fr)} .sect-emblem{width:64px} }
 </style>
 
-<dialog id="storyDialog" aria-labelledby="storyTitle">
+<dialog id="storyDialog" aria-labelledby="storyTitle" oncancel="event.preventDefault();closeStoryDialog()">
   <div class="story-shell">
     <header class="story-header">
       <div class="story-heading">
@@ -5752,6 +5754,10 @@ class Game {
       this.log(`【出身：${o ? o.name : '凡人'}】${o ? o.desc : ''}`, 'system');
       this.log('你踏上了修仙之路，前方道阻且长。', 'system');
     }
+    if (this.player.mainStory?.ending === 'cross') {
+      this.die('观测记录已送回此界。飞升者没有回来。', { ascended:true });
+      return;
+    }
     this.resolveFavorPromises();
     const resumedCell = this.mapSystem.getCell(this.mapSystem.playerX, this.mapSystem.playerY);
     if (resumedCell && resumedCell.ruin && resumedCell.ruin.bag) {
@@ -6098,6 +6104,7 @@ class Game {
     }
     if (!this.isDead) {
       this.advanceNearbyNpcVisits(years);
+      this.resolveMainStoryReunion();
       this.resolveFavorPromises();
     }
   }
@@ -6330,7 +6337,8 @@ class Game {
     if (meditateButton) {
       const qi = cell ? cell.qi : 2;
       const sect = p.sect ? getSectById(p.sect) : null;
-      const gain = Math.max(0, Math.min(maxExp - p.exp, Math.max(1, Math.floor(maxExp * .20 * QI_MULT[qi] * (sect ? sect.expBonus : 1) * (p.master ? 1.2 : 1)))));
+      const baseGain = Math.max(1, Math.floor(maxExp * .20 * QI_MULT[qi] * (sect ? sect.expBonus : 1) * (p.master ? 1.2 : 1)));
+      const gain = Math.max(0, Math.min(maxExp - p.exp, Math.floor(baseGain * this.mainStoryMeditationMultiplier())));
       const label = meditateButton.querySelector('span');
       const years = REALMS[p.realmIndex].meditateYears[0];
       if (label) label.textContent = gain > 0 ? `闭关${years}年 · +${gain}` : '修为已满';
@@ -6659,8 +6667,8 @@ class Game {
     return randPick(lines[type] || lines.elder).replace('父亲（母亲）', this.player.gender === '男' ? '父亲' : '母亲');
   }
 
-  die(msg) {
-    if (!msg.includes('寿元') && this.tryRescue()) return;
+  die(msg, { ascended = false } = {}) {
+    if (!ascended && !msg.includes('寿元') && this.tryRescue()) return;
     this.isDead = true;
     document.getElementById('gameScreen').classList.add('hidden');
     const p = this.player;
@@ -6670,7 +6678,7 @@ class Game {
     const heirs = this.memoryStore.getAll().filter(n => n.childOfPlayer && n.isAlive && !n.isMinor);
     ds.classList.remove('hidden');
     ds.innerHTML = `
-      <div class="death-title">道 消 身 陨</div>
+      <div class="death-title">${ascended ? '飞 升 终 章' : '道 消 身 陨'}</div>
       <div class="death-cause">${msg}</div>
       <div class="death-card">
         <div class="dc-name">${p.name}</div>
@@ -6693,6 +6701,7 @@ class Game {
       </div>
       ${heirs.length ? `<div class="death-cause">你的血脉尚在。可选择一位成年后代继承身份与部分遗产。</div>
       <div class="btn-row">${heirs.map(h=>`<button class="death-btn" onclick="game.inheritAs('${h.id}')">由${h.name}继承<br><small>${h.gender}·${h.getRealmName()}·${h.familyPath === 'sect' && getSectById(this.player.sect) ? '宗门引荐' : h.familyPath === 'wander' ? '故人护路之约' : '乡邻旧诺'}</small></button>`).join('')}</div>` : ''}
+      ${ascended ? '<button class="death-btn" onclick="openMainStoryDialog(true)">回看终章</button>' : ''}
       <button class="death-btn" onclick="clearAllSaves();location.reload()">放弃传承 · 重入轮回</button>
     `;
   }
@@ -6725,6 +6734,7 @@ class Game {
     const lifeBonus=inheritedTraits.includes('longevity')?1.1:1;
     this.player={...old,id:'player',name:heir.name,gender:heir.gender,realmIndex:heir.realmIndex,stageIndex:heir.stageIndex,exp:Math.min(REALMS[heir.realmIndex].expPerStage,(heir.exp||0)+randomGift.exp),lifeMax:Math.floor(heir.lifeMax*lifeBonus),lifeCurrent:Math.floor(heir.lifeCurrent*lifeBonus),hpMax:Math.floor(heirBaseHp*(1+randomGift.hp)),hp:Math.floor(heirBaseHp*(1+randomGift.hp)),sect:null,sectRank:0,sectContribution:0,bonds:[],swornBonds:[],master:null,disciples:[],concubines:[],puppets:[],injuries:[],lineageTraits:inheritedTraits,lifeGoal:null,lifeGoalCompleted:false,inventory:{lingshi:Math.floor((old.inventory.lingshi||0)*keepRate),pills:inheritedPills,items:inheritedItems,huixuedan:Math.floor((old.inventory.huixuedan||0)*keepRate),xunzongfu:Math.floor((old.inventory.xunzongfu||0)*keepRate)},skills:inheritedSkills,activeSkill:inheritedSkills.includes(old.activeSkill)?old.activeSkill:(inheritedSkills[0]||null),worldYear:old.worldYear,generation:(old.generation||1)+1,familyVersion:2,shortGoal:null,lastShortGoalType:'',stats:{kills:0,explored:0,meditateYears:0,lingshiEarned:0,pillsUsed:0,moved:0,npcMet:0,peakRealm:heir.getRealmName()},fate:{steleClue:0,spiritFox:0,chimeThread:null,nextExploreLuck:0,nextMeditateInsight:0,storyCooldowns:{},lastExploreStory:''}};
     this.player.familyLegacy = legacy;
+    this.player.mainStory = null;
     this.player.farewellStory = null;
     this.player.aiAppointment = null;
     this.player.discipleLetter = null;
@@ -8388,16 +8398,145 @@ class Game {
     return true;
   }
 
+  mainStorySites() {
+    const story = this.player.mainStory;
+    if (story.sites) return story.sites;
+    const { grid, playerX, playerY } = this.mapSystem;
+    const sites = grid.flatMap((row, y) => row.flatMap((cell, x) =>
+      cell.type === 'normal' && !cell.ruin && !cell.rift ? [{ x, y, qi:cell.qi }] : []));
+    const pool = sites.length >= 2 ? sites : grid.flatMap((row, y) => row.map((cell, x) => ({ x, y, qi:cell.qi })));
+    const origin = { x:playerX, y:playerY };
+    const distance = (a,b) => Math.abs(a.x-b.x) + Math.abs(a.y-b.y);
+    const north = [...pool].sort((a,b) => (b.qi >= 3) - (a.qi >= 3) || distance(a,origin) - distance(b,origin))[0];
+    const south = pool.filter(cell => distance(cell,north) > 0).sort((a,b) =>
+      (b.qi >= 3) - (a.qi >= 3) || Math.abs(distance(a,north)-7) - Math.abs(distance(b,north)-7))[0];
+    story.sites = [
+      { x:north.x, y:north.y, name:'青崖观测点' },
+      { x:south.x, y:south.y, name:'白石观测点' },
+    ];
+    return story.sites;
+  }
+
+  updateMainStory(trigger) {
+    if (!this.mapSystem.grid?.length || this.isDead) return false;
+    const p = this.player;
+    if (!p.mainStory && trigger !== 'meditate' && trigger !== 'explore' && p.realmIndex < 2) return false;
+    const story = p.mainStory ||= {};
+    if (story.ending) return false;
+    const realm = p.realmIndex;
+    const notices = [];
+    if (!story.breath && (trigger === 'meditate' || realm >= 1)) {
+      story.breath = true;
+      const master = this.memoryStore.getById(p.master);
+      notices.push(`${master?.isAlive ? escapeAiDialogue(master.name) : '一名路过的老修士'}说：「每天同一刻，灵气自然会回来。」`);
+    }
+    if (!story.emptyCave && realm >= 1 && trigger === 'explore') {
+      story.emptyCave = true;
+      const site = this.mainStorySites()[0];
+      notices.push(`你在一座弃置的洞府守到次日。整夜无人行功，灵气仍在同一刻回来。青崖（${site.x + 1},${site.y + 1}）灵气充足，可去闭关。`);
+    }
+    if (!story.ledger && realm >= 2 && trigger === 'market') {
+      story.ledger = true;
+      this.mainStorySites();
+      notices.push('坊市药商托你把旧账簿送去青崖洞府。那位旧客飞升多年，从未捎回一句话。');
+    }
+    if (realm >= 3 && !story.invited && (trigger === 'explore' || trigger === 'breakthrough')) {
+      story.invited = true;
+      this.mainStorySites();
+      notices.push('一封旧信送到：青崖与白石相隔甚远，灵气却在同一刻起伏。两个地点已标在地图上，抵达后探索。');
+    }
+    if (story.invited && !story.ledger && realm >= 3) {
+      story.ledger = true;
+      notices.push('送信人还带来坊市那笔未结的旧账。青崖洞府的主人飞升后，再也没人见过他。');
+    }
+    if (story.invited && realm >= 4 && trigger === 'explore') this.receiveFarewellLetter();
+    if (story.observed?.length === 2 && p.farewellStory?.stage === 'complete' && !story.shenyuNotes) {
+      story.shenyuNotes = true;
+      notices.push('沈砚的妹妹交给你他的旧手记。她手中另一半断玉从未亮过。他走之前，也在查灵气是从哪里来的。');
+    }
+    if (story.shenyuNotes && realm >= 5 && !story.retest) {
+      story.retest = [];
+      notices.push('【复测】先到任一观测点记录「有人修炼」与「无人修炼」的区别；去另一处对照，再交换条件复测。');
+    }
+    if (story.retest?.length === 4 && realm >= 6 && !story.conclusion) {
+      story.conclusion = true;
+      notices.push('【主线】两轮观测已经对上。打开剧情，查阅飞升前后的最后一页记录。');
+    }
+    if (story.truthRead && isMaxRealm(realm, p.stageIndex) && !story.finalReady) {
+      story.finalReady = true;
+      notices.push('【主线】你已渡劫圆满。最后一场飞升仍是你自己的事，准备好后可从剧情入口作决定。');
+    }
+    for (const notice of notices) this.log(notice, 'system');
+    if (notices.length) { this.updateStoryEntry(); this.save(); }
+    if (trigger !== 'explore') return false;
+    return this.visitMainStorySite();
+  }
+
+  visitMainStorySite() {
+    const p = this.player;
+    const story = p.mainStory;
+    const { playerX, playerY } = this.mapSystem;
+    const index = story.sites?.findIndex(site => site.x === playerX && site.y === playerY) ?? -1;
+    if (index < 0) return false;
+    const name = story.sites[index].name;
+    const returningLedger = index === 0 && story.ledger && !story.ledgerReturned;
+    if (returningLedger) {
+      story.ledgerReturned = true;
+      this.log('青崖洞府空了多年。旧账上抄了六个飞升者的名字，后来添了一列：六个人，没有一个回来。你将这页夹入手记。', 'system');
+    }
+    if (story.invited && !(story.observed || []).includes(index)) {
+      (story.observed ||= []).push(index);
+      this.log(`${name}：石中剩余灵气不同，却在同一刻回升。你把时间和前后变化记了下来。`, 'system');
+      if (story.observed.length === 2) {
+        p.inventory.pills.huashendan = (p.inventory.pills.huashendan || 0) + 1;
+        this.log('两地记录吻合。药商用先前找齐的药材炼成一枚化神丹，作为观测之酬。', 'loot');
+      }
+    } else if (story.retest && story.retest.length < 4 && !story.retest.includes(index + 2 * Math.floor(story.retest.length / 2))) {
+      const round = Math.floor(story.retest.length / 2);
+      const cultivating = round === 0 ? index === 0 : index === 1;
+      story.retest.push(index + round * 2);
+      this.log(`${name}第${round + 1}轮：${cultivating ? '你在此行功，周围灵气变少，修为增加' : '你只记录，本地无人行功'}；次日同一刻，灵气如期补回。`, 'system');
+      if (story.retest.length === 2) this.log('第一轮完成。两地交换条件再测一次，地图仍标着这两个地点。', 'system');
+      if (story.retest.length === 4) this.log('交换条件后结果相同。你学会了顺着补充灵气的时刻行功，在这两处闭关收益提高12%。', 'success');
+    } else if (!returningLedger) return false;
+    this.updateMainStory('progress');
+    this.updateHeader();
+    this.save();
+    return true;
+  }
+
+  mainStoryMeditationMultiplier() {
+    const story = this.player.mainStory;
+    return story?.retest?.length === 4 && story.sites?.some(site =>
+      site.x === this.mapSystem.playerX && site.y === this.mapSystem.playerY) ? 1.12 : 1;
+  }
+
+  mainStoryHint() {
+    const p = this.player;
+    const story = p.mainStory;
+    if (!story) return '';
+    if (story.ending) return '回看终章';
+    if (story.finalReady) return '最后的飞升 · 作出决定';
+    if (story.conclusion && !story.truthRead) return '查阅飞升记录';
+    if (story.retest && story.retest.length < 4) return `复测灵气（${story.retest.length}/4）`;
+    if (story.invited && (story.observed?.length || 0) < 2) return `调查观测点（${story.observed?.length || 0}/2）`;
+    if (story.ledger && !story.ledgerReturned) return '去青崖交还旧账簿';
+    if (story.retest?.length === 4) return p.realmIndex < 6 ? '等待大乘 · 回看观测' : '回看观测';
+    if (story.shenyuNotes) return '沈砚的手记 · 合体后复测';
+    if (story.invited) return p.realmIndex < 4 ? '两地调查完成 · 等待化神' : '两地调查完成 · 寻找沈砚';
+    if (story.emptyCave) return '荒废洞府 · 回看记录';
+    return story.breath ? '灵气按时回来 · 回看记录' : '';
+  }
+
   updateStoryEntry() {
     const button = document.getElementById('storyEntry');
     const stage = this.player.farewellStory?.stage;
-    button.classList.toggle('hidden', !stage);
-    button.textContent = {
-      invited: '阅读沈砚的私信',
-      farewell: '继续剧情 · 天亮以后',
-      delivery: '剧情 · 送还断玉',
-      complete: '回看 · 天亮以后',
-    }[stage] || '';
+    const farewell = {
+      invited:'阅读沈砚的私信', farewell:'继续剧情 · 天亮以后', delivery:'剧情 · 送还断玉',
+    }[stage];
+    const label = farewell || this.mainStoryHint() || (stage === 'complete' ? '回看 · 天亮以后' : '');
+    button.classList.toggle('hidden', !label);
+    button.textContent = label;
   }
 
   receiveFarewellLetter() {
@@ -8406,6 +8545,20 @@ class Game {
     this.log('沈砚托人带来一封私信，约你天亮前到后山见面。', 'system');
     this.updateStoryEntry();
     this.save();
+  }
+
+  resolveMainStoryReunion() {
+    const story = this.player.mainStory;
+    if (story?.ending !== 'person' || story.reunited || this.player.worldYear < story.reunionYear) return;
+    const npc = this.memoryStore.getById(story.savedNpc?.id);
+    story.reunited = true;
+    if (!npc?.isAlive) return;
+    this.placeNpcAtPlayer(npc);
+    npc.tempTurns = Math.max(npc.tempTurns, 3);
+    this.mapSystem.save();
+    this.updateNpcBtn();
+    this.rememberNpc(npc, '你在我飞升前来见我，把那几页观测记录给了我。', 'relationship');
+    this.log(`<span class="npc-name">${escapeAiDialogue(npc.name)}</span>赶来见你：「这几年，我一直在想，那天若你没来，我会不会已经跨过去了。」`, 'system');
   }
 
   doExplore() {
@@ -8420,7 +8573,7 @@ class Game {
 
     this.worldTick(1);
     if (this.isDead) return;
-    this.receiveFarewellLetter();
+    if (this.updateMainStory('explore')) return;
     if (!story && this.player.farewellStory?.stage === 'invited') {
       openStoryDialog();
       return;
@@ -9886,6 +10039,7 @@ class Game {
     this.trackStat('meditateYears', yearsSpent);
     if (this.isDead) return;
     this.advanceDisciplesDuringRetreat(yearsSpent);
+    this.updateMainStory('meditate');
 
     if (isMaxRealm(this.player.realmIndex, this.player.stageIndex)) {
       this.log(`闭关${yearsSpent}年，你已是渡劫大圆满，天地之下少有敌手。`, '');
@@ -9910,6 +10064,7 @@ class Game {
     const baseExp = curRealm.expPerStage * .20;
     const bonus = qiMult * sectMult * masterMult;
     let rawExp = Math.max(1, Math.floor(baseExp * bonus));
+    rawExp = Math.floor(rawExp * this.mainStoryMeditationMultiplier());
     if ((this.player.lineageTraits || []).includes('spirit')) rawExp = Math.floor(rawExp * 1.1);
     if ((this.player.familyMourningUntil || 0) > (this.player.worldYear || 1)) {
       rawExp = Math.max(1, Math.floor(rawExp * .8));
@@ -10043,6 +10198,7 @@ class Game {
         this.log(`突破成功！晋升<span class="realm-text">${getRealmFullName(this.player.realmIndex, this.player.stageIndex)}</span>！`, 'success');
       }
       this.updatePeakRealm();
+      this.updateMainStory('breakthrough');
     } else {
       showScenePopup('event-breakthrough-failure', '破 境 未 成', 2400);
       const lostExp = Math.floor(curRealm.expPerStage * (preparation === 'mentor' ? .05 : .15));
@@ -10813,7 +10969,11 @@ const farewellReplies = {
 
 function openStoryDialog() {
   const story = game.player?.farewellStory;
-  if (game.isDead || !story) return;
+  if (!game.player || game.isDead) return;
+  if (!story || (story.stage === 'complete' && game.mainStoryHint())) {
+    openMainStoryDialog();
+    return;
+  }
   if (game.inEncounter) {
     game.log('请先处理当前事件，再打开剧情。', 'system');
     return;
@@ -10821,6 +10981,7 @@ function openStoryDialog() {
   const dialog = document.getElementById('storyDialog');
   if (dialog.open) return;
   dialog.showModal();
+  document.getElementById('storyTitle').textContent = '天亮以后';
   renderFarewellStory();
   if (!story.opened) {
     story.opened = true;
@@ -10832,6 +10993,9 @@ function openStoryDialog() {
 function closeStoryDialog() {
   const dialog = document.getElementById('storyDialog');
   if (dialog.open) dialog.close();
+  if (game.player?.mainStory?.ending === 'cross' && !game.isDead) {
+    game.die('观测记录已送回此界。飞升者没有回来。', { ascended:true });
+  }
 }
 
 function appendStoryMessage(list, [kind, line, speaker]) {
@@ -10978,6 +11142,7 @@ function advanceFarewellStory(action) {
   if (action === 'deliver') {
     story.stage = 'complete';
     game.log('你将沈砚的断玉交还给了他的妹妹。', 'system');
+    game.updateMainStory('progress');
   }
   game.updateStoryEntry();
   game.save();
@@ -10989,6 +11154,155 @@ function advanceFarewellStory(action) {
   }
 }
 
+
+function openMainStoryDialog(replay = false) {
+  const dialog = document.getElementById('storyDialog');
+  if (!game.player?.mainStory || (game.isDead && !replay) || (game.inEncounter && !replay)) return;
+  if (!dialog.open) dialog.showModal();
+  renderMainStory();
+  document.getElementById('storyExit').focus({ preventScroll:true });
+}
+
+function mainStoryCompanions() {
+  const p = game.player;
+  return game.memoryStore.getAlive().filter(npc => !npc.isMinor && !npc.isChild &&
+    (npc.spouse === '__player__' || (p.disciples || []).includes(npc.id) || npc.getRelation(p.id) >= 60));
+}
+
+function renderMainStory(mode = '') {
+  const p = game.player;
+  const story = p.mainStory;
+  const sections = [];
+  const actions = [];
+  let hint = '';
+  let title = '每日同一刻';
+  if (story.breath) sections.push(['narration','老修士说，每天同一刻，灵气自然会回来。']);
+  if (story.emptyCave) sections.push(['event','弃置洞府，整夜无人修炼，灵气仍如期回来。']);
+  if (story.ledger) sections.push(['narration','坊市有一本旧账。飞升多年的旧客，始终没有回来结账。']);
+  if (story.invited) {
+    title = '两地同息';
+    sections.push(['event',`已核对${story.observed?.length || 0}/2处。两地相距甚远，异动发生在同一刻。`]);
+  }
+  if (p.farewellStory?.stage === 'complete') {
+    if (story.shenyuNotes) {
+      title = '沈砚留下的事';
+      sections.push(['npc','他答应我，到了就让我知道。等不到信也没事，玉总会亮一下。','沈砚的妹妹'],
+        ['narration','她把另外半截玉摊在掌心。它从未亮过。']);
+    }
+  }
+  if (story.retest) {
+    title = '交换条件';
+    sections.push(['event',`复测 ${story.retest.length}/4。第一轮青崖行功、白石空置；第二轮交换。`]);
+    if (story.retest.length === 4) sections.push(['narration','两轮换过地点，也换过人。两地仍在同一刻补入灵气。']);
+  }
+  if (story.conclusion) {
+    title = '飞升之后';
+    sections.push(['narration','灵气每天从世界之外补入。无人修炼，它也来；有人修炼，就把它炼成修为。'],
+      ['narration','三次私下飞升，入口开启的时候，修为一分没少。跨过去以后，隔着门的那股波动才出现。飞升者修为越多，波动越强。'],
+      ['narration','你们的记录都指向一件事：有人在外面投进灵气，等你们把它炼好，再用飞升把修为收走。那一侧是谁、拿这些修为做什么，你们始终看不见。']);
+    if (!story.truthRead) actions.push(['记下这个发现','read']);
+  }
+  if (story.ending === 'publish') {
+    title = '结局 · 留下证据';
+    sections.push(['narration','你把测量的方法和原始记录都交给了各宗。有人照着复测，有人在临行前熄了灯，决定不走。第二天同一刻，灵气照常回来。']);
+  } else if (story.ending === 'person') {
+    title = '结局 · 赴约的人留下了';
+    sections.push(['npc','你来得正好。我原本今晚就走。',story.savedNpc.name],
+      ['narration','你把记录给对方看。天亮时，你们一同下了山。'],
+      ['event',story.reunited ? '那场告别，再也没有发生。' : `修仙历${story.reunionYear}年后，对方会再来见你。`]);
+  } else if (story.ending === 'cross') {
+    title = '结局 · 最后一页';
+    sections.push(['narration','你一个人跨过入口。两处观测点同时记到最后一次波动，与你留下的修为记录对上。'],
+      ['narration','留在此界的人把那页递给沈砚的妹妹。她没有问你去了哪里，只问：「这样，以后就有人肯信了吗？」'],
+      ['event','最后一次验证完成。飞升者没有回来。']);
+  } else if (story.finalReady) {
+    title = '最后的飞升';
+    if (mode === 'confirmCross') {
+      actions.push(['跨过入口','confirmCross'],['返回选择','back']);
+      hint = '跨过去后，本世历练结束。有合适的成年后代时，可由后代继续。';
+    } else if (mode === 'person') {
+      const people = mainStoryCompanions();
+      for (const npc of people) actions.push([`去见${npc.name}`, `person:${npc.id}`]);
+      hint = people.length ? '你要把这件事告诉谁？' : '眼下没有愿意听你把话讲完的亲近之人。可先返回历练。';
+      actions.push(['返回选择','back']);
+    } else {
+      actions.push(['留下证据','publish'],['带一个人走','choose'],['自己跨过去','cross']);
+      hint = '飞升只会在你作出决定后发生。';
+    }
+  }
+  if (story.sites && !story.ending && !story.finalReady) {
+    const needsObservations = story.invited && story.observed?.length !== 2;
+    const needsRetest = story.retest && story.retest.length < 4;
+    const needsLedger = story.ledger && !story.ledgerReturned;
+    if (needsObservations || needsRetest || needsLedger) {
+      actions.push(['打开地图','map']);
+      const sites = needsLedger && !needsObservations && !needsRetest ? story.sites.slice(0,1) : story.sites;
+      const coordinates = sites.map(site => `${site.name}（${site.x + 1},${site.y + 1}）`).join('、');
+      hint ||= `前往${coordinates}，抵达后探索。`;
+    } else if (story.truthRead) hint ||= '修至渡劫大圆满后，可从剧情入口作最后的决定。';
+    else if (story.retest?.length === 4 && p.realmIndex < 6) hint ||= '达到大乘后，可查阅飞升记录。';
+    else if (story.shenyuNotes && p.realmIndex < 5) hint ||= '达到合体后，回两处观测点复测。';
+    else if (story.observed?.length === 2 && p.realmIndex < 4) hint ||= '达到化神后，探索会收到一封私信。';
+  }
+  if (p.farewellStory?.stage === 'complete') actions.push(['回看沈砚','farewell']);
+  actions.push([story.ending === 'cross' ? '关闭终章' : '返回历练','close']);
+  const list = document.getElementById('storyMessages');
+  list.replaceChildren();
+  sections.forEach(section => appendStoryMessage(list,section));
+  document.getElementById('storyTitle').textContent = title;
+  document.getElementById('storyLocation').textContent = '历练 · 主线';
+  const prompt = document.getElementById('storyPrompt');
+  prompt.textContent = hint;
+  prompt.hidden = !hint;
+  const controls = document.getElementById('storyOptions');
+  controls.replaceChildren();
+  controls.style.gridTemplateColumns = `repeat(${Math.min(actions.length,2)},minmax(0,1fr))`;
+  for (const [label, action] of actions) {
+    const button = document.createElement('button');
+    button.className = 'btn btn-reply';
+    button.textContent = label;
+    button.onclick = () => advanceMainStory(action);
+    controls.appendChild(button);
+  }
+  const thread = document.getElementById('storyThread');
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function advanceMainStory(action) {
+  const p = game.player;
+  const story = p.mainStory;
+  if (action === 'close') {
+    closeStoryDialog();
+    return;
+  }
+  if (action === 'map') { closeStoryDialog(); showMap(); return; }
+  if (action === 'farewell') {
+    document.getElementById('storyTitle').textContent = '天亮以后';
+    renderFarewellStory();
+    return;
+  }
+  if (action === 'read' && story.conclusion && !story.truthRead) {
+    story.truthRead = true;
+    game.updateMainStory('progress');
+  } else if (action === 'back') { renderMainStory(); return; }
+  else if (action === 'choose' && story.finalReady && !story.ending) { renderMainStory('person'); return; }
+  else if (action === 'cross' && story.finalReady && !story.ending) { renderMainStory('confirmCross'); return; }
+  else if (!story.ending && story.finalReady) {
+    if (action === 'publish' || action === 'confirmCross') story.ending = action === 'publish' ? 'publish' : 'cross';
+    else if (action.startsWith('person:')) {
+      const npc = mainStoryCompanions().find(candidate => candidate.id === action.slice(7));
+      if (!npc) return;
+      story.ending = 'person';
+      story.savedNpc = { id:npc.id, name:npc.name };
+      story.reunionYear = (p.worldYear || 1) + 3;
+      game.rememberNpc(npc, '你在我飞升前托信约我见面。', 'relationship');
+    } else return;
+    game.log(`【飞升终章】${{ publish:'留下证据', person:'赴约的人留下了', cross:'最后一页' }[story.ending]}`, 'system');
+  }
+  game.updateStoryEntry();
+  game.save();
+  renderMainStory();
+}
 
 function generateNameOptions() {
   const names = [], used = new Set();
@@ -11104,6 +11418,7 @@ function startPlayableGame(name, gender, origin) {
   journalObserver = new MutationObserver(saveAdventureJournal);
   journalObserver.observe(document.getElementById('logArea'), { childList:true, subtree:true, characterData:true });
   saveAdventureJournal();
+  if (game.isDead) { screen.classList.add('hidden'); return; }
   const scene = document.getElementById('activityPanel').dataset.sceneAsset;
   const assets = [
     scene,
@@ -11219,6 +11534,16 @@ function renderMap() {
       const cell = ms.grid[y][x];
       const div = document.createElement('div');
       div.className = `map-cell qi-${cell.qi}`;
+      const story = game.player.mainStory;
+      const target = !story?.ending && story?.sites?.find(site => site.x === x && site.y === y);
+      if (target) {
+        div.classList.add('main-story-target');
+        div.title = target.name;
+        const mark = document.createElement('span');
+        mark.className = 'main-story-map-mark';
+        mark.textContent = '查';
+        div.appendChild(mark);
+      }
       if (cell.type === 'market') div.classList.add('market');
       if (cell.type === 'sect' && cell.sectId) {
         const s = getSectById(cell.sectId);
@@ -11245,7 +11570,8 @@ function renderMap() {
 
   const curCell = ms.getCell(ms.playerX, ms.playerY);
   const locDesc = curCell.type === 'market' ? '坊市' : `灵气：${QI_NAMES[curCell.qi]}（x${QI_MULT[curCell.qi]}）`;
-  const storyHint = game.player.farewellStory?.stage === 'delivery' ? '　剧情：前往任意坊市送还断玉' : '';
+  const storyHint = game.player.farewellStory?.stage === 'delivery' ? '　剧情：前往任意坊市送还断玉'
+    : game.mainStoryHint() ? `　剧情：${game.mainStoryHint()}` : '';
   const appointment = game.player.aiAppointment;
   const appointmentHint = appointment
     ? `　赴约点（${appointment.x + 1},${appointment.y + 1}），修仙历 ${appointment.dueYear} 至 ${appointment.expiresYear} 年，抵达后探索` : '';
@@ -12098,6 +12424,15 @@ let _marketTab = 'pill';
 function fmtPrice(v) { return v >= 10000 ? (v/10000).toFixed(v%10000?1:0)+'万' : String(v); }
 
 function showMarket(tab) {
+  if (game.mapSystem.isMarket(game.mapSystem.playerX, game.mapSystem.playerY)) {
+    game.updateMainStory('market');
+    const story = game.player.mainStory;
+    if (story?.ending === 'publish' && !story.witnessHeard) {
+      story.witnessHeard = true;
+      game.log('坊市药商捧着你公布的手记：「我儿子本该昨夜飞升。我们照你写的做了一遍，他今天还在家里吃饭。」', 'system');
+      game.save();
+    }
+  }
   if (tab) _marketTab = tab;
   const body = document.getElementById('marketBody');
   body.innerHTML = '';
