@@ -3844,7 +3844,43 @@ body::before {
 #memoryModal .npc-card { padding:12px; margin-bottom:9px; }
 #playerStatusModal .status-grid { gap:8px; }
 #playerStatusModal .status-stat { padding:11px; }
-#playerStatusModal .npc-status-relationship { grid-column:1/-1; }
+#playerStatusModal.is-npc-profile .modal {
+  width:min(calc(100vw - 28px),346px);
+  padding:0; border:1px solid #a27c3d; border-radius:2px;
+  background:#0c2119; box-shadow:0 14px 40px #0009;
+}
+#playerStatusModal.is-npc-profile .modal::before,
+#playerStatusModal.is-npc-profile .modal::after { content:none; }
+#playerStatusModal.is-npc-profile .modal-header {
+  min-height:43px; padding:5px 12px 5px 16px;
+  border:0; border-bottom:1px solid #766037; box-shadow:none;
+  background:#10291f;
+}
+#playerStatusModal.is-npc-profile .modal-header h3 {
+  font-size:13px; letter-spacing:2px; text-shadow:none; color:#e4c990;
+}
+#playerStatusModal.is-npc-profile .modal-body {
+  padding:16px; background:linear-gradient(180deg,#112d22,#0a1e17);
+}
+.npc-profile-identity {
+  display:grid; grid-template-columns:62px minmax(0,1fr);
+  align-items:center; gap:13px;
+}
+.npc-profile-identity .npc-card-avatar { width:62px; height:82px; }
+.npc-profile-identity .npc-card-avatar .npc-paperdoll { width:86px; height:110px; margin:0 0 0 -12px; }
+.npc-profile-name { font-size:21px; line-height:1.3; font-weight:700; color:#f2cd78; overflow-wrap:anywhere; }
+.npc-profile-origin { color:#c4c7af; font-size:13px; margin-top:3px; overflow-wrap:anywhere; }
+.npc-profile-relation {
+  display:inline-block; margin-top:6px; padding:1px 7px;
+  background:#294233; color:#ecd096; font-size:12px; line-height:1.55;
+}
+.npc-profile-stats {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  margin-top:13px; padding-top:10px; border-top:1px solid #6b5b38;
+}
+.npc-profile-stats > div + div { border-left:1px solid #6b5b38; padding-left:14px; }
+.npc-profile-stats dt { color:#c4c7af; font-size:12px; }
+.npc-profile-stats dd { color:#f4e4c5; font-size:16px; font-weight:700; margin:1px 0 0; overflow-wrap:anywhere; }
 #saveCenterModal .save-action { min-height:70px; padding:12px 16px; }
 
 /* 战斗弹窗：画面与内容框同宽铺满，并使用完整金纹边框。 */
@@ -13465,16 +13501,19 @@ function showLoggedNpcStatus(snapshot, trigger) {
   statusModalTrigger = trigger;
   document.getElementById('playerStatusTitle').textContent = '人物资料';
   document.getElementById('playerStatusBody').innerHTML = `
-    <div class="status-hero">
-      <div class="status-name">${escapeAiDialogue(npc.name)}</div>
-      <div class="status-realm">${escapeAiDialogue(npc.sect || '散修')}${npc.isAlive ? '' : ' · 已陨落'}</div>
+    <div class="npc-profile-identity">
+      <div class="npc-card-avatar" aria-hidden="true">${renderNpcPaperDoll(npc)}</div>
+      <div>
+        <p class="npc-profile-name">${escapeAiDialogue(npc.name)}</p>
+        <p class="npc-profile-origin">${escapeAiDialogue(npc.sect || '散修')}${npc.isAlive ? '' : ' · 已陨落'}</p>
+        <span class="npc-profile-relation" aria-label="与主角关系：${escapeAiDialogue(relation)}">${escapeAiDialogue(relation)}</span>
+      </div>
     </div>
-    <div class="status-grid">
-      <div class="status-stat"><span>修为</span><strong>${npc.getRealmName()}</strong></div>
-      <div class="status-stat"><span>战力</span><strong>${power}</strong></div>
-      <div class="status-stat npc-status-relationship"><span>与主角关系</span><strong>${relation}</strong></div>
-    </div>`;
-  modal.classList.add('show');
+    <dl class="npc-profile-stats">
+      <div><dt>修为</dt><dd>${npc.getRealmName()}</dd></div>
+      <div><dt>战力</dt><dd>${power}</dd></div>
+    </dl>`;
+  modal.classList.add('show','is-npc-profile');
   modal.querySelector('.modal-close').focus();
 }
 
@@ -13519,7 +13558,7 @@ function showPlayerStatus() {
   document.getElementById('playerStatusModal').classList.add('show');
 }
 function closePlayerStatus() {
-  document.getElementById('playerStatusModal').classList.remove('show');
+  document.getElementById('playerStatusModal').classList.remove('show','is-npc-profile');
   setQuickNavActive();
   statusModalTrigger?.focus({ preventScroll:true });
   statusModalTrigger = null;
