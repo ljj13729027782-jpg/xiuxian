@@ -2207,7 +2207,16 @@ body::before {
   user-select:none;
 }
 .npc-part-body { z-index:1; }
-.npc-part-head { z-index:2; }
+/* The transparent canvases have different collar and neck anchors. */
+.npc-paperdoll .npc-part-head {
+  z-index:2;
+  transform:translate(var(--head-shift-x,-3%),var(--head-shift-y,1%));
+}
+.npc-paperdoll[data-gender="女"] { --head-shift-x:-5%; --head-shift-y:1%; }
+.npc-paperdoll[data-gender="女"][data-head="1"] { --head-shift-x:-4.5%; --head-shift-y:.5%; }
+.npc-paperdoll[data-gender="女"][data-body="4"] { --head-shift-x:-5%; --head-shift-y:1.6%; }
+.npc-paperdoll[data-gender="男"][data-head="1"] { --head-shift-x:-2%; --head-shift-y:1.6%; }
+.npc-paperdoll[data-gender="男"][data-body="3"] { --head-shift-x:-6%; --head-shift-y:1.2%; }
 .npc-card-main {
   display:grid;
   grid-template-columns:52px minmax(0,1fr);
