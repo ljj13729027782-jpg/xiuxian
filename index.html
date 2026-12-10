@@ -3077,12 +3077,6 @@ body::before {
 .event-illustration { display:block; width:100%; height:clamp(100px,18vh,180px); object-fit:cover; object-position:center; background:#091611; border:1px solid #aa8338; box-sizing:border-box; margin:0 0 6px; image-rendering:pixelated; }
 .npc-card .event-illustration { height:100px; margin-top:6px; }
 .event-art-frame .event-art-retry { width:100%; margin-bottom:6px; }
-.scene-simple-picture .scene-art-loading {
-  position:absolute; inset:0; z-index:4; display:grid; place-content:center; justify-items:center;
-  gap:8px; padding:14px; text-align:center; background:#10231c; color:var(--text);
-}
-.scene-popup:has(.scene-art-loading) { pointer-events:auto; }
-.scene-art-loading .btn { padding:6px 14px; }
 .npc-party-picker { min-width:0; }
 .npc-party-picker-title { margin:0 0 8px; color:var(--text-dim); font-size:13px; }
 .npc-party-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0; }
@@ -7895,6 +7889,7 @@ class Game {
         this.log(`商人付给你 ${reward} 灵石，收走玉牌。这条线索就此结束。`, 'loot');
       } else if (choice === 'askJade' || choice === 'trackJade') {
         this.player.fate.jadeTrail = { route:choice, contactId:contact?.id || null };
+        if (this === game) preloadGameImage(EVENT_ART['event-spirit-spring']);
         this.log(choice === 'askJade' ? '你备好玉牌拓片。下次探索将寻人辨认刻纹。' : '你记下山纹所指。下次探索可进入险路。', 'system');
       } else return;
     } else if (ev.kind === 'jadeContact') {
@@ -13728,20 +13723,12 @@ function showScenePopup(type, title, duration, preserve = false) {
 
   el.className = `scene-popup scene-simple scene-${sceneType}`;
   el.innerHTML = `
-    <div class="scene-simple-picture">${actors}
-      <div class="scene-art-loading">
-        <p role="status">正在加载配图…</p>
-        <button class="btn btn-sm hidden" type="button">重试配图</button>
-        <button class="btn btn-sm" type="button">继续</button>
-      </div>
-    </div>
+    <div class="scene-simple-picture">${actors}</div>
     <div class="scene-simple-title">${safeTitle}</div>`;
-  const loading = el.querySelector('.scene-art-loading');
-  const message = loading.querySelector('p');
-  const [retry, skip] = loading.querySelectorAll('button');
+  const picture = el.querySelector('.scene-simple-picture');
+  const backdrop = document.getElementById('activityPanel')?.style?.getPropertyValue('--activity-scene-bg');
+  picture.style.backgroundImage = backdrop || 'radial-gradient(ellipse at 50% 38%, #2d5141, #08120f 75%)';
   const finish = () => {
-    clearTimeout(el._sceneExitTimer);
-    clearTimeout(el._sceneHideTimer);
     el.className = 'scene-popup hidden';
     el.innerHTML = '';
     el._sceneActive = false;
@@ -13749,25 +13736,13 @@ function showScenePopup(type, title, duration, preserve = false) {
     const next = el._sceneQueue?.shift();
     if (next) showScenePopup(next.type, next.title, next.duration, next.preserve);
   };
-  function load(imageSrc = src) {
-    message.textContent = '正在加载配图…';
-    retry.classList.add('hidden');
-    preloadGameImage(imageSrc).then(ready => {
-      if (!loading.isConnected) return;
-      if (!ready) {
-        message.textContent = '配图暂未加载';
-        retry.classList.remove('hidden');
-        return;
-      }
-      loading.parentElement.style.backgroundImage = `url('${imageSrc}')`;
-      loading.remove();
-      el._sceneExitTimer = setTimeout(() => el.classList.add('cinema-leave'), dur - 400);
-      el._sceneHideTimer = setTimeout(finish, dur);
-    });
-  }
-  retry.onclick = () => load(`${src}?retry=${Date.now()}`);
-  skip.onclick = finish;
-  load();
+  el._sceneExitTimer = setTimeout(() => el.classList.add('cinema-leave'), dur - 400);
+  el._sceneHideTimer = setTimeout(finish, dur);
+  preloadGameImage(src).then(ready => {
+    if (ready && picture.isConnected && !el.classList.contains('cinema-leave')) {
+      picture.style.backgroundImage = `url('${src}')`;
+    }
+  });
 
 }
 
