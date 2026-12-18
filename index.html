@@ -14026,7 +14026,14 @@ function ascensionPage(g,view,page) {
     const hit=Math.ceil(REALMS[7].hpMax*(.23+.032*wave)*factor);
     const shield=s.faction==='天道盟'?4000:8000;
     const wound=Math.ceil(hit*(s.faction==='逆天盟' ? .14 : .28));
-    if (!s.wave) say('无相留在井边测灵。下一次开门，轮到你亲自追查灵力的去向。引雷后必须连续应对九道天雷。先备足气血与灵力。');
+    if(!s.wave){
+      page.title='飞升前 · 是否引雷';
+      say('上一次，是别人渡劫。你守着青禾的井，看见天门合上时，井里的灵气也跟着消失了。留在地上只能看到它离开。');
+      say('如今你已修至渡劫大圆满。无相接替你守井，你可以亲自飞升，到门外看那股灵气究竟去了哪里。');
+      say('引雷后须连过九道天雷，中途不能调息。首道雷伤 '+hit+'。','当前气血 '+p.hp+' / '+p.hpMax+'　灵力 '+spirit+' / '+SPIRIT_MAX[7]);
+      add('引下第一道天雷',()=>{s.wave=1;});
+      return;
+    }
     say('第 '+wave+' / 9 道 · 雷伤 '+hit+(s.faction?'　'+s.faction:''),'气血 '+p.hp+' / '+p.hpMax+'　灵力 '+spirit+' / '+SPIRIT_MAX[7],
       '九道雷后肉身消散，结束本世修行。中途无法调息。失败可休整后从头再试。');
     function strike(cost,damage) {
