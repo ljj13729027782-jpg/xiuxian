@@ -1,5 +1,5 @@
 const cachePrefix = 'xiuxian-web-';
-const cacheName = cachePrefix + '2';
+const cacheName = cachePrefix + '49';
 const scope = new URL(self.registration.scope);
 const home = new URL('./index.html', scope).href;
 const shell = [

@@ -1,0 +1,196 @@
+{
+  "mode": "builtin-imagegen",
+  "basePrompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: ",
+  "assets": [
+    {
+      "id": "ruin-0",
+      "file": "ruin-0-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist cautiously opens an ancient sealed stone door in an overgrown unnamed cave dwelling; blue runes, clearly entering a cave, hand near door."
+    },
+    {
+      "id": "ruin-1",
+      "file": "ruin-1-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist advances through a deserted ancient battlefield with broken spears, shattered banners, ghostly green mist and rubble; no living enemy."
+    },
+    {
+      "id": "ruin-2",
+      "file": "ruin-2-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist stands before three distinct doors inside a magnificent ancient immortal mansion, elegant carved stone architecture, gold and jade light."
+    },
+    {
+      "id": "ruin-3",
+      "file": "ruin-3-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist cautiously peers into a giant monster den, huge bones and claw marks on cavern walls, amber beast eyes far within."
+    },
+    {
+      "id": "ruin-4",
+      "file": "ruin-4-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist examines bamboo scrolls among the ruins of a collapsed Chinese scripture library, dusty shelving, sun shafts."
+    },
+    {
+      "id": "ruin-5",
+      "file": "ruin-5-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist steps toward a luminous circular teleportation gate suspended on an ancient stone platform, spatial stars swirling beyond."
+    },
+    {
+      "id": "ruin-6",
+      "file": "ruin-6-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist approaches a circular stone trial pool crackling with violet lightning, feet on solid steps, storm-lit ancient columns."
+    },
+    {
+      "id": "ruin-7",
+      "file": "ruin-7-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist gathers herbs in an overgrown ancient medicinal garden, distinct glowing plants, ruined greenhouses, distant stone alchemy chamber."
+    },
+    {
+      "id": "ruin-8",
+      "file": "ruin-8-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist walks into a canyon filled with ancient swords embedded in stone, mist and sharp cliffs, sword light pointing deeper."
+    },
+    {
+      "id": "ruin-deeper",
+      "file": "ruin-deeper-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist descends winding stone stairs deeper underground carrying a lantern; view from behind, a fork at the bottom, growing danger, decisive forward movement."
+    },
+    {
+      "id": "ruin-leave",
+      "file": "ruin-leave-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist calmly walks OUT from a ruined stone doorway into dawn sunlight carrying a closed loot satchel, safe voluntary retreat, unharmed, relaxed."
+    },
+    {
+      "id": "ruin-complete",
+      "file": "ruin-complete-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist stands triumphant before an opened ancient treasure vault, acquired jade scroll and treasure chest, warm golden light, completed expedition."
+    },
+    {
+      "id": "ruin-defeat",
+      "file": "ruin-defeat-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist wounded but alive sits on a rock outside a collapsed ruin, one hand holding bruised shoulder, torn pale sleeve, small scattered spirit stones, subdued defeat, no gore."
+    },
+    {
+      "id": "ruin-flee",
+      "file": "ruin-flee-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist sprints out of a dark ruin as dust and falling stones chase behind him, some glowing spirit stones falling from satchel, urgent escape, dynamic motion."
+    },
+    {
+      "id": "combat-charge",
+      "file": "combat-charge-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist on LEFT braces against a burgundy-robed adult human rival on RIGHT gathering a huge amber energy sphere for a heavy strike; turbulent sky cloud battlefield, readable charging stance and imminent threat."
+    },
+    {
+      "id": "combat-exposed",
+      "file": "combat-exposed-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist on LEFT lunges with a precise palm counterattack toward a burgundy-robed adult human rival on RIGHT recoiling off balance after overextending; exposed guard, cloud sky battlefield, clear opening."
+    },
+    {
+      "id": "combat-guard",
+      "file": "combat-guard-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist on LEFT carefully faces a burgundy-robed adult human rival on RIGHT behind a translucent circular defensive ward, lowered intensity, cautious defensive stance, cloud sky battlefield."
+    },
+    {
+      "id": "monster",
+      "file": "monster-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist on LEFT fights a giant horned tiger-like spirit beast on RIGHT, energetic attack and clearly nonhuman adversary, forest clearing, equal dramatic focus."
+    },
+    {
+      "id": "rescue-fight",
+      "file": "rescue-fight-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist actively shields an injured adult traveler behind him while confronting a threatening dark-cloaked bandit with palm energy, mountain road, unmistakable rescue, three distinct people."
+    },
+    {
+      "id": "rescue-pill",
+      "file": "rescue-pill-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist hands a tiny jade medicine bottle containing a glowing pill to an injured adult cultivator seated at a pavilion table, gentle aid, hands visibly exchanging medicine, close narrative composition."
+    },
+    {
+      "id": "rescue-money",
+      "file": "rescue-money-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist passes a small pouch of luminous spirit stones into the open hands of a grateful adult traveler across a roadside tea table, financial assistance, no medicine, warm daylight."
+    },
+    {
+      "id": "favor-fulfilled",
+      "file": "favor-fulfilled-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: An adult courier delivers a sealed thank-you letter and a pouch of glowing spirit stones to the protagonist at his home doorway, protagonist RECEIVES the package, later repayment, distinct from giving aid."
+    },
+    {
+      "id": "favor-cancelled",
+      "file": "favor-cancelled-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist quietly folds an undelivered promise letter next to an extinguished lantern in a rainy pavilion, somber closure of an unfulfilled agreement, no gift exchange, no implied death."
+    },
+    {
+      "id": "bond",
+      "file": "bond-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist and a different adult cultivator in blue robes stand face to face at a mountain pavilion, clasped-fist salutes before a small incense table, sworn friendship ceremony, respectful distance, no romantic embrace."
+    },
+    {
+      "id": "monster-charge",
+      "file": "monster-charge-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist on LEFT braces as a giant horned tiger spirit beast on RIGHT gathers amber lightning in its jaws and crouches to pounce. Forest clearing. Clearly a beast charging a heavy attack, NO human enemy."
+    },
+    {
+      "id": "monster-exposed",
+      "file": "monster-exposed-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist on LEFT counterattacks a giant horned tiger spirit beast on RIGHT that has missed a pounce and landed off balance, exposed flank, forest clearing, readable opening. NO human enemy."
+    },
+    {
+      "id": "monster-guard",
+      "file": "monster-guard-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: The protagonist on LEFT faces a giant horned tiger spirit beast on RIGHT hunkered behind a glowing defensive ward, claws planted, cautious stalemate in forest clearing. NO human enemy."
+    },
+    {
+      "id": "rescue-charge",
+      "file": "rescue-charge-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: On a mountain road, protagonist on LEFT shields an injured traveler crouching BEHIND him, a dark-cloaked bandit on RIGHT raises a sword gathering energy for a heavy strike. Three people, clear rescue context."
+    },
+    {
+      "id": "rescue-exposed",
+      "file": "rescue-exposed-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: On a mountain road, protagonist counters a dark-cloaked bandit whose sword strike has missed, bandit exposed and off balance, injured traveler crouching safely behind protagonist. Three people."
+    },
+    {
+      "id": "rescue-guard",
+      "file": "rescue-guard-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: On a mountain road, protagonist guards an injured traveler behind him while the dark-cloaked bandit backs away into a defensive sword posture, tense pause, clear opportunity to disengage. Three people."
+    },
+    {
+      "id": "rescue-success",
+      "file": "rescue-success-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: On a mountain road after danger has passed, protagonist helps a grateful injured adult traveler to stand, their hands grasped for support, bandit absent, dawn, clearly rescue completed, no gifts."
+    },
+    {
+      "id": "rescue-flee",
+      "file": "rescue-flee-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: On a mountain road protagonist retreats urgently around a bend, looking back at a distant dark-cloaked bandit and trapped traveler, rescue unresolved, non-graphic."
+    },
+    {
+      "id": "rescue-defeat",
+      "file": "rescue-defeat-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: On a mountain road protagonist lies exhausted against a stone, injured but no gore, a grateful traveler escapes safely in the distance while a bandit recedes; sacrifice during unsuccessful battle, somber."
+    },
+    {
+      "id": "ruin-interrupted",
+      "file": "ruin-interrupted-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: Protagonist resumes consciousness outside a sealed ancient ruin doorway, sits beside a half-empty satchel, foggy morning, abandoned expedition after interruption, no active enemy."
+    },
+    {
+      "id": "favor-promised",
+      "file": "favor-promised-v1.png",
+      "prompt": "Use case: stylized-concept. One finished 16:10 landscape Chinese xianxia game illustration, fine crisp pixel-art matching reference 2. Reference 1 is exact protagonist identity: black high topknot with gold band, long black hair, pale gray-white wide-sleeved outer robe, dark slate inner robe, black belt with round gold buckle. Preserve face and outfit, NO brown scarf. Complete integrated composition with natural anatomy, correct feet/floor contact and consistent lighting, not a sprite collage. No text, UI, borders, watermarks. Main figures large enough to read on mobile. Scene: Protagonist and grateful adult traveler sit across a roadside pavilion table, traveler sincerely gives a clasped-fist promise, sealed blank letter on table, respectful future commitment, no transfer of money."
+    },
+    {
+      "id": "combat-female-charge",
+      "file": "combat-female-charge-v1.png",
+      "prompt": "Use case: precise-object-edit. Preserve the exact pixel-art style, 16:10 cloud-layer mountain battlefield, lighting, effects, and male protagonist on the left. Change only the opponent on the right into an adult female cultivator with a feminine face, long black high ponytail, red-gold ornament, and dark burgundy-black battle robes with gold trim. She faces the protagonist and charges a powerful golden spiritual strike. Correct anatomy, matching scale and perspective. No text, UI, border, or watermark."
+    },
+    {
+      "id": "combat-female-exposed",
+      "file": "combat-female-exposed-v1.png",
+      "prompt": "Use case: precise-object-edit. Preserve the exact pixel-art style, 16:10 cloud-layer mountain battlefield, lighting, effects, and male protagonist on the left. Change only the opponent on the right into an adult female cultivator with a feminine face, long black high ponytail, red-gold ornament, and dark burgundy-black battle robes with gold trim. She faces the protagonist while recoiling off balance after his counterattack, visibly exposed but not gory. Correct anatomy, matching scale and perspective. No text, UI, border, or watermark."
+    },
+    {
+      "id": "combat-female-guard",
+      "file": "combat-female-guard-v1.png",
+      "prompt": "Use case: precise-object-edit. Preserve the exact pixel-art style, 16:10 cloud-layer mountain battlefield, lighting, effects, and male protagonist on the left. Change only the opponent on the right into an adult female cultivator with a feminine face, long black high ponytail, red-gold ornament, and dark burgundy-black battle robes with gold trim. She faces the protagonist in a firm defensive martial stance behind the violet spiritual ward. Correct anatomy, matching scale and perspective. No text, UI, border, or watermark."
+    }
+  ]
+}
