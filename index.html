@@ -13075,7 +13075,7 @@ class Game {
     ]);
   }
 
-  startCombat(enemyName, enemyRI, enemySI, enemyTreasure, onWin, onLose, onFlee, artContext='combat', npc=null, spar=false, practice=false) {
+  startCombat(enemyName, enemyRI, enemySI, enemyTreasure, onWin, onLose, onFlee, artContext='combat', npc=null, spar=false, practice=false, bossSprite=null) {
     if(this.combatState) return;
     const p=this.player;
     const pAtk=practice?15:this.getPlayerCombatPower();
@@ -13091,7 +13091,7 @@ class Game {
     const cs=this.combatState={
       enemyName,enemyRI,enemySI,pAtk,followerAtk,party,allyPower,allyVitals:party.map(n=>({hp:REALMS[n.realmIndex].hpMax,max:REALMS[n.realmIndex].hpMax,guard:0})),eAtk:getRealmCombatPower(enemyRI,enemySI)+(enemyTreasure||0),
       eHp:eHpMax,eHpMax,pHpStart:p.hp,hp:practice?100:p.hp,max:practice?100:p.hpMax,
-      ri,si,delta,steps,npc,spar,practice,artContext,onWin,onLose,onFlee,round:1,log:[],
+      ri,si,delta,steps,npc,spar,practice,artContext,bossSprite,onWin,onLose,onFlee,round:1,log:[],
       spiritHolder:practice?{spirit:100}:p, entrySpirit:practice?100:this.currentSpirit(),poise:0,guard:0,phase:'plan',perfects:0,breaks:0,auto:false,
       skill:practice?getSkillById('jianfa1'):getSkillById(p.activeSkill),
       beast:artContext==='monster',distance:1,
@@ -13152,7 +13152,7 @@ class Game {
     const src=heroArt(this.player.realmIndex);
     const foe=c.npc || {id:c.enemyName,realmIndex:c.enemyRI,gender:c.artContext==='combat-female'?'女':'男',appearance:{portrait:hashNpcAppearanceSeed(c.enemyName)%6}};
     const index=MONSTER_SUFFIX.indexOf(c.enemyName.slice(-1));
-    const portrait=c.beast?'<img src="assets/duel-beast-'+(index<0?11:index)+'.webp" alt="">':renderNpcPortrait(foe,true);
+    const portrait=c.bossSprite?'<img src="assets/duel-boss-'+c.bossSprite+'.webp" alt="'+escapeAiDialogue(c.enemyName)+'">':c.beast?'<img src="assets/duel-beast-'+(index<0?11:index)+'.webp" alt="">':renderNpcPortrait(foe,true);
     const stats=(name,ri,si,atk,side)=>`<article class="${side}"><b>${escapeAiDialogue(name)}</b><small>${getRealmFullName(ri,si)} · 战力 ${atk}</small><div class="duel-meter"><i></i><span></span></div><div class="duel-meter poise"><i></i></div></article>`;
     const actor=(side,img)=>`<div class="duelist ${side}"><div class="duel-body"><div class="duel-sway">${img}</div></div></div>`;
     const formation=c.party.length?`<div class="duel-party" aria-label="我方随从">${c.party.map(n=>`<div class="duel-ally" aria-label="${escapeAiDialogue(n.name)}"><div class="duel-body"><div class="duel-sway">${renderNpcPortrait(n,true)}</div></div></div>`).join('')}</div>`:'';
@@ -13181,8 +13181,8 @@ class Game {
     </section>`;
     const q=s=>root.querySelector(s);
     c.q=q;
-    if(!c.beast) q('.foe img').classList.add('mirror');
-    else q('.foe img').style.transform='translateY('+([3,0,14,4,13,5,5,6,4,5,5,5][index]||0)+'%)';
+    if(!c.bossSprite && !c.beast) q('.foe img').classList.add('mirror');
+    else if(!c.bossSprite) q('.foe img').style.transform='translateY('+([3,0,14,4,13,5,5,6,4,5,5,5][index]||0)+'%)';
     root.querySelectorAll('.duel-body img').forEach(fitDuelShadow);
     if(c.npc){
       this.appendDialogueControls(q('.duel-talk'),c.npc,false,true);
@@ -13874,7 +13874,7 @@ function mandatePeople(g){
   return g.memoryStore.getAlive().filter(n=>g.knowsPerson(n)&&n.role!=='puppet').sort((a,b)=>b.getRelation(g.player.id)-a.getRelation(g.player.id));
 }
 const arcBosses=[
-  ['青山狼','monster'],['石甲獾','monster'],['私矿头目','combat'],null,['守闸傀儡','combat'],['东坊风魈','monster'],['渡劫者的雷身','combat']
+  ['青山狼','monster','wolf'],['石甲獾','monster','badger'],['私矿头目','combat','mine'],null,['守闸傀儡','combat','gate'],['东坊风魈','monster','wind'],['渡劫者的雷身','combat','thunder']
 ];
 function mandatePage(g,view=''){
   const p=g.player,s=p.mandate,i=s.step;
@@ -14233,7 +14233,7 @@ function openMandate(view='') {
       const result=action.run();
       if(result==='arcBattle'){
         const step=s.step;
-        const [name,art]=arcBosses[step];
+        const [name,art,sprite]=arcBosses[step];
         dialog.close();
         game.startCombat(name,Math.min(7,step),0,0,()=>{
           if(s.step!==step || s.beaten)return;
@@ -14242,7 +14242,7 @@ function openMandate(view='') {
             mandateRecord(game,'阿禾把十五灵石数清。她到药铺学徒，你们在山口分开。');
           }else s.beaten=true;
           game.showMainActions();game.updateHeader();game.mapSystem.save();game.save();openMandate();
-        },null,()=>game.showMainActions(),art);
+        },null,()=>game.showMainActions(),art,null,false,false,sprite);
         return;
       }
       if(!game.isDead){game.mapSystem.save();game.updateHeader();game.save();}
