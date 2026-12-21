@@ -13889,7 +13889,8 @@ function mandatePage(g,view=''){
     const alive=g.memoryStore.getById(s.aheId)?.isAlive;
     if(alive && !s.passReply){
       page.headline='狼退进了山林。阿禾这才从石头后面出来。';
-      say('她捡起掉在地上的钱袋，数了两遍，把十五块灵石放到你手里。');
+      say('走到石亭，她才放开一直攥着你衣袖的手，把十五块灵石一块块数给你。');
+      talk('阿禾','谢谢您。刚才那狼一回头，我连往哪边跑都忘了。幸好您一直挡在我前头。');
       talk('阿禾','刚才你喊我趴下，我听见了。可我腿软，蹲到一半就摔了。你看见没有？');
       add('看见了。膝盖还疼吗？',()=>{s.passReply='knee';});
       add('我也摔了一跤，你看见没有？',()=>{s.passReply='laugh';});
@@ -13904,9 +13905,9 @@ function mandatePage(g,view=''){
       };
       const [q,answer,beat]=replies[s.passReply];
       talk('你',q);talk('阿禾',answer);say(beat);
-      talk('阿禾','我叫阿禾。青石镇上，门口晒着两排竹筛的就是我们药铺。往后你来镇上吃面，可别去街口那家。');
+      talk('阿禾','再往前我认得路了，您送到这儿就好。青石镇上，门口晒着两排竹筛的就是我们药铺。往后你来镇上吃面，可别去街口那家。');
       talk('你','他家的面不好吃？');
-      talk('阿禾','好吃。可你在那儿吃饱了，我还拿什么请你？');
+      talk('阿禾','好吃。可您在那儿吃饱了，我还拿什么请您？我得赶路啦。您回去也当心！');
       add('跟阿禾道别',()=>{s.passFarewell=true;mandateRecord(g,'阿禾去了青石镇药铺。她说，下次到镇上，留着肚子去找她。');});
       return page;
     }
@@ -13917,7 +13918,7 @@ function mandatePage(g,view=''){
   const question=(label,answer)=>add(label,()=>{s.question={label,answer};});
   const recall=name=>{if(s.question){say(['你',s.question.label]);talk(name,s.question.answer);}};
   const approaches={
-    0:['wolf','青山狼堵在山口','阿禾退到山石后面。青山狼伏低身子，盯住了你。'],
+    0:['wolf','青山狼堵在山口','你叫阿禾趴到石头后面。她刚蹲下，草里那头狼便丢开骡尸，朝你压低了前腿。'],
     1:['badger','石甲獾拱翻药田','你沿着倒伏的田垄找到石甲獾。它正用背甲蹭开湿土，脚边全是断根。'],
     2:['mine','矿头命人收走工账','矿头拦住洞口。他身后一名矿工合起工账，伸手去够装账本的木箱。'],
     5:['wind','风魈堵住东坊城门','无相留在阵眼。你赶到东门时，风魈正扑向落在队尾的几户人家。']
@@ -13929,9 +13930,16 @@ function mandatePage(g,view=''){
   const fight=label=>add(label,()=>approaches[i]?'approach':'arcBattle','斗法');
   const ahe=g.memoryStore.getById(s.aheId);
   if(i===0){
-    page.illustration='pass';page.headline='阿禾要去药铺报到，狼堵住了山口';
-    talk('阿禾','山口那头狼还在，我一个人过不去。能劳烦你送我过这段路吗？我有十五块灵石。');
-    if(!s.question){question('你见过那头狼？','早上它咬死了一头骡子。车夫掉头了，我没敢跟过去。');question('非得今天走？','我给掌柜回了信，说今天到。头一天就叫人白等，以后还怎么做事？');}
+    page.illustration='pass';page.location='青禾村 · 山口';page.headline='揭榜的人到了';
+    if(!s.question){
+      say('路边的姑娘正踮着脚往村里张望。看见你手里那张榜，她才敢迎上来。');
+      talk('阿禾','劳驾，是您揭的榜吗？我叫阿禾，那张是我贴的。您可算来了。');
+      talk('你','是我。榜上说送一程，你要往哪儿去？');
+      talk('阿禾','去青石镇。药铺掌柜答应收我做学徒，今天头一回报到。可山口趴着一头狼，我刚走近，它就把路中间那头死骡子拖进了草里。我没敢再往前。');
+      talk('阿禾','您肯陪我过山口吗？到了对面的大路，我自己就认得路了。榜上说好的十五块灵石我带着，平安过去就给您。');
+      question('过了山口，你一个人真能走？','能。对面有座石亭，我爹从前带我去镇上歇过脚。从亭子往东，沿着车辙一直走就是药铺。');
+      question('掌柜知道你被堵在这儿吗？','不知道。我怕他等到关门，以为我嫌学徒苦，改了主意。我在他铺子门口站了三回，才敢进去问他收不收人。');
+    }
     else{recall('阿禾');fight('护她过山口');add('把榜还给她',()=>{s.village='leave';next('你退了榜，阿禾另找护送的人。');});add('夺走钱袋',()=>{p.inventory.lingshi+=15;p.infamy=(p.infamy||0)+15;s.village='rob';next('你抢了阿禾的十五块灵石。她记住了你的脸。');});}
   }else if(i===1){
     if(ahe?.isAlive && s.village!=='rob')page.illustration='roots';page.headline='一担刚挖的药，为什么不能入药？';
@@ -13940,10 +13948,10 @@ function mandatePage(g,view=''){
       talk('阿禾',({knee:'还记得我那条摔破的裤子吗？补丁都洗白了。快进来，我给你留个座。',laugh:'你袖口今天挺干净。看来进镇这一路，没用上那招摔跤的剑法？',wage:'你当年问我那十五块灵石怎么挣的。喏，就是收这种药。现在轮到我给人结钱了。'})[s.passReply]);
       talk('你','我看见门口贴的悬赏了。是你们的药出了事？');
     }
-    if(s.village==='rob')talk(speaker,'这笔生意我不交给你。田契所的人要验田，你自己去找他们。');
-    else talk(speaker,'葛叔刚挖的参，切开却一点灵气都没有。三十灵石，请你到田里亲自挑一株，我们当面验。');
+    if(!s.beaten && s.village==='rob')talk(speaker,'这笔生意我不交给你。田契所的人要验田，你自己去找他们。');
+    else if(!s.beaten){talk(speaker,'您摸摸这参，还带着湿泥呢。葛叔天不亮就从地里挖出来，背了一路。我当着他的面切开，一点灵气都没有。他还当我想压价。');talk('你','那就一起去田里挑。当面挖，当面切，哪边都做不了假。');talk(speaker,'我正愁没人肯跑这一趟。您若肯去，三十块灵石的验货钱，我给您留着。');}
     if(!s.beaten){say('石甲獾拱坏了两畦药，昨晚还咬伤了人。要验没被拱过的田，先把它赶走。');fight(s.village==='rob'?'随田契所下田 · 驱獾':'接单下田 · 驱獾');}
-    else {say('你挑了离兽穴最远的一株。切口仍是白的。坡上用碎灵石养的那几株，切口却渗出青汁。');add('签下验货单 · 领三十灵石',()=>{p.inventory.lingshi+=30;s.receipt=p.worldYear;if(s.village==='save'&&ahe?.isAlive)s.aheStage='dinner';next('鲜参确实坏在田里。田号和年份已记进收货簿，你领到了三十灵石。');});}
+    else {say('你挑了离兽穴最远的一株。切口仍是白的。坡上用碎灵石养的那几株，切口却渗出青汁。');talk(s.village==='rob'?'田契所验田人':speaker,'两株摆在这儿，这回谁都说不出是药农拿陈参糊弄人了。多谢你肯下这一趟田。劳烦在单子上署个名，三十块灵石在这儿，你点点。');add('签下验货单 · 领三十灵石',()=>{p.inventory.lingshi+=30;s.receipt=p.worldYear;if(s.village==='save'&&ahe?.isAlive)s.aheStage='dinner';next('鲜参确实坏在田里。田号和年份已记进收货簿，你领到了三十灵石。');});}
   }else if(i===2){
     page.illustration='village';page.headline=p.estate?'管田人送来一张减产单':'田契所请人查验减产的灵田';
     talk('管田人','你在药铺签过那张验货单吧？是我家的参。我以为换一茬苗就好了。你看，水一直流到田头，叶子还是黑的。');
@@ -13963,7 +13971,7 @@ function mandatePage(g,view=''){
   }else if(i===5){
     if(s.beaten){
       page.headline='居民撤出了东门，井水能放回去了';
-      talk('无相','闸已经关了。你看这本开工簿，第一页就是挖渠的日子。');
+      talk('无相','闸已经关了。守门人刚来报，最后一户也平安出来了。多谢你。我答应过让你看账，开工那天的日子就在第一页。');
       say('你把当年的验货单摆在旁边。第一批参坏死的时候，这条渠还没挖。');
       if(!s.cityCompared)add('把三次断流的日子指给无相看',()=>{s.cityCompared=true;});
       else {
