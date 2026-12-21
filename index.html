@@ -13948,11 +13948,11 @@ function mandatePage(g,view=''){
     }
     else{recall('阿禾');fight('护她过山口');add('把榜还给她',()=>{s.village='leave';next('你退了榜，阿禾另找护送的人。');});add('夺走钱袋',()=>{p.inventory.lingshi+=15;p.infamy=(p.infamy||0)+15;s.village='rob';next('你抢了阿禾的十五块灵石。她记住了你的脸。');});}
   }else if(i===1){
-    if(ahe?.isAlive && s.village!=='rob')page.illustration='roots';page.headline='一担刚挖的药，为什么不能入药？';
+    if(ahe?.isAlive && s.village!=='rob')page.illustration='roots';
+    page.location=s.beaten?'青禾村 · 药田':'青石镇 · 药铺';
     const speaker=ahe?.isAlive?'阿禾':'药铺掌柜';
     if(s.village==='save' && ahe?.isAlive && !s.beaten){
       if(!s.shopGreeting){
-        page.headline='青石镇 · 药铺门口';
         talk('阿禾','是你啊！吃过没有？锅里正好有热汤。');
         add('还没。上回说要请我吃面，还算数吗？',()=>{s.shopGreeting='meal';});
         add('刚吃过。我看见外头的榜了，是你们铺里有事？',()=>{s.shopGreeting='work';});
