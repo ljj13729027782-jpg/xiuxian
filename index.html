@@ -14196,6 +14196,7 @@ function ascensionPage(g,view,page) {
 }
 
 // Keep the visible transcript while the scene renders its next set of choices.
+let storyTurnTimer;
 const storyReaders=new WeakMap();
 function presentStoryTurn(key, draft, choice, keepHistory=true){
   const owner=game.player;
@@ -14214,21 +14215,28 @@ function presentStoryTurn(key, draft, choice, keepHistory=true){
     const response=document.createDocumentFragment();appendStoryMessage(response,['player',choice,'你']);append(response.firstChild);
   }
   const queue=[...draft.children].filter(row=>!reader.seen.has(signature(row)));
-  const more=document.createElement('button');more.type='button';more.className='btn btn-reply';more.textContent='继续阅读';more.style.gridColumn='1/-1';
+  clearTimeout(storyTurnTimer);
+  controls.replaceChildren();
   function advance(){
     const first=reader.rows.length===0;
+    const following=thread.scrollHeight-thread.scrollTop-thread.clientHeight<80;
+    let line;
     while(queue.length){
-      const row=queue.shift();append(row);
-      if(!row.matches('.chapter-headline,.chapter-context') && !row.querySelector('img.story-illustration'))break;
+      line=queue.shift();append(line);
+      if(!line.matches('.chapter-headline,.chapter-context') && !line.querySelector('img.story-illustration'))break;
     }
-    if(queue.length)controls.replaceChildren(more);else controls.replaceChildren(...actions);
+    if(!queue.length)controls.replaceChildren(...actions);
     if(first)thread.scrollTop=0;
-    else if(list.lastElementChild)list.lastElementChild.scrollIntoView({block:'nearest'});
+    else if(following)thread.scrollTop=thread.scrollHeight;
+    if(queue.length)storyTurnTimer=setTimeout(()=>{
+      if(document.getElementById('storyDialog').open && game.player===owner)advance();
+    },Math.min(2600,Math.max(850,(line?.textContent.length||0)*65)));
   }
-  more.onclick=advance;advance();
+  advance();
 }
 
 function openMandate(view='',choice='') {
+  clearTimeout(storyTurnTimer);
   const p=game.player, s=p.mandate;
   if(!s || (game.inEncounter && !game.isDead) || (game.isDead && s.step!==11))return;
   if(s.step===0 && !s.aheId){offerAhe(game);game.memoryStore.save();game.save();}
@@ -14411,6 +14419,7 @@ function openStoryDialog() {
 }
 
 function closeStoryDialog() {
+  clearTimeout(storyTurnTimer);
   const arc=game.player?.mandate;
   if(arc?.wave || arc?.step===9 || arc?.step===10)return;
   if(arc?.step===11 && !game.isDead) {
@@ -14614,6 +14623,7 @@ function mainStoryCompanions() {
 }
 
 function renderMainStory(mode = '') {
+  clearTimeout(storyTurnTimer);
   const p = game.player;
   const story = p.mainStory;
   const sections = [];
