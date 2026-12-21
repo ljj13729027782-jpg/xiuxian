@@ -9481,6 +9481,8 @@ class Game {
     const years=outward+(['assist','watch','guard'].includes(kind)?12:0)+Math.max(1,Math.ceil(this.travelDistance(dest.x,dest.y)/getMaxMoveRange(n.realmIndex)));
     const ongoing={assist:'到达后至少十二年内，战斗时提供自身一半战力。',guard:'到达后至少十二年内，被护送者不会触发新的随机求救。',watch:'驻守期间河心洞府的修炼收益额外提高五成。'};
     const info=['目的地（'+(dest.x+1)+'，'+(dest.y+1)+'） · 往返 '+years+' 年，归来时交付。',ongoing[kind] || (cost?'预付 '+cost+' 灵石，途中取消或陨落将退还。':kind==='herbs'?'采药炼成回血丹。':kind==='train'?'修为增长，可能突破。':kind==='intel'?'去坊市打听持有人与行踪。':kind==='seek'?'带回此人最后的位置。':'带回灵石。遇险概率 '+risk+'%，需接济或放弃。')];
+    const replies={herbs:'我带上药锄，采回来就开炉。',buy:'您把药名给我看清楚。我会对过瓶签再付钱。',seek:'我先去附近的落脚处问。只要有人见过，我把地方记下来。',intel:'旧消息容易误事。我会把听说的日子也问清楚。',watch:'您安心出门，洞府我替您看着。',guard:'我先去跟人碰头。护送这段路，得跟紧了才行。',assist:'您把会合的地方指给我。赶到了，我也能替您分担些。',train:'我想出去试试这段日子练的功夫。光在屋里练，心里没底。',ruin:'我先从外围找入口。回程要是被堵，我会想法给您捎信。',hunt:'我去循兽踪。能换灵石的收获，我一起带回来。'};
+    if(replies[kind])info.unshift(n.name+'：“'+replies[kind]+'”');
     if(years>=n.lifeCurrent) info.push('对方寿元不足以完成这趟差事。');
     showJourneyChoices(n.name+' · '+label,info,[['确认派出',()=>{
       if(n.errand || !this.circleMembers().includes(n) || p!==this.player || this.inEncounter) return;
@@ -9506,6 +9508,10 @@ class Game {
     n.errand=null;
     if(refund) this.player.inventory.lingshi+=j.cost;
     if(n.isAlive){this.placeNpcAtPlayer(n);n.tempTurns=4;this.mapSystem.save();}
+    if(n.isAlive && !refund){
+      const reply={herbs:'丹收好了，您点点数。',buy:'您托我买的药到了，瓶口的封泥还在。',watch:'我交过班才回来的。',guard:'我回来了，护送那段路已经走完。',assist:'这一班当完了，我回来听您安排。',train:'我回来了。这一路练得怎么样，您来看看。',seek:j.report?'问到一处落脚地，我记给您。':'人没找着。我不敢给您乱指路。',intel:'这是我一路问下来的结果，您过目。'};
+      if(reply[j.kind] && !result.includes('未购得'))this.log(n.name+'：“'+reply[j.kind]+'”','system');
+    }
     this.recordWorld(n.name+' · '+j.label+'：'+result+(refund&&j.cost?'，退还 '+j.cost+' 灵石。':''),'milestone');
     this.rememberNpc(n,j.label+'：'+result,'relationship');
     this.updateNpcBtn();this.updateHeader();
@@ -13969,7 +13975,7 @@ function mandatePage(g,view=''){
     page.illustration='spring';page.headline='上下游各放一枚测灵石';
     say('矿洞开得晚，解释不了第一批坏参。你沿井边的沟走了一圈，发现它在坡下分了岔。两边各放一枚测灵石，哪边亮，就往哪边找。');
     if(!s.firstStone){talk('管田人','我每天把手伸进去试，冰凉冰凉的，跟从前一样。您要怎么试？');talk('你','水还流，不代表灵气也在。您帮我看着井边这颗石头。它要是暗了，就喊我一声。我去看东边那条沟。');add('在井边布下第一枚',()=>{s.firstStone=true;});}
-    else {talk('管田人','您看东边！我这颗刚暗，那边的水底倒亮起来了！');talk('你','我看见了。劳烦您守着井，我去把那颗捞上来。');add('沿东支追查亮光',()=>next('井边的测石暗了，东支那枚却亮起来。你顺着绳子去捞，水流已把测石冲进山壁上的石闸。'));}
+    else {say('你沿沟走到分岔口，把另一枚测石沉进东支。井边传来葛叔的喊声。');talk('管田人','您看东边！我这颗刚暗，那边的水底倒亮起来了！');talk('你','我看见了。劳烦您守着井，我去把那颗捞上来。');add('沿东支追查亮光',()=>next('井边的测石暗了，东支那枚却亮起来。你顺着绳子去捞，水流已把测石冲进山壁上的石闸。'));}
   }else if(i===4){
     if(!s.beaten)page.illustration='gate';page.headline=s.beaten?'石像倒下，旧渠通向城里':'东支的测石被水卷进了旧闸';
     if(!s.beaten)say('界桩上刻着警示：越桩即驱逐。石像转过身，挡住了通往东支的渠口。');
