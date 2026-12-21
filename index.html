@@ -14195,7 +14195,40 @@ function ascensionPage(g,view,page) {
   }
 }
 
-function openMandate(view='') {
+// Keep the visible transcript while the scene renders its next set of choices.
+const storyReaders=new WeakMap();
+function presentStoryTurn(key, draft, choice, keepHistory=true){
+  const owner=game.player;
+  let reader=storyReaders.get(owner);
+  if(!reader || reader.key!==key){
+    reader={key,seen:new Set(),rows:[]};
+    if(keepHistory)storyReaders.set(owner,reader);
+  }
+  const list=document.getElementById('storyMessages'), controls=document.getElementById('storyOptions');
+  const thread=document.getElementById('storyThread');
+  const actions=[...controls.children];
+  const signature=row=>row.querySelector('img.story-illustration')?.src || row.className+'|'+row.textContent;
+  const append=row=>{reader.seen.add(signature(row));reader.rows.push(row);list.append(row);};
+  if(list.lastElementChild!==reader.rows.at(-1) || list.children.length!==reader.rows.length)list.replaceChildren(...reader.rows);
+  if(choice && reader.rows.length && ![...draft.children].some(row=>row.classList.contains('is-player') && row.textContent==='你'+choice)){
+    const response=document.createDocumentFragment();appendStoryMessage(response,['player',choice,'你']);append(response.firstChild);
+  }
+  const queue=[...draft.children].filter(row=>!reader.seen.has(signature(row)));
+  const more=document.createElement('button');more.type='button';more.className='btn btn-reply';more.textContent='继续阅读';more.style.gridColumn='1/-1';
+  function advance(){
+    const first=reader.rows.length===0;
+    while(queue.length){
+      const row=queue.shift();append(row);
+      if(!row.matches('.chapter-headline,.chapter-context') && !row.querySelector('img.story-illustration'))break;
+    }
+    if(queue.length)controls.replaceChildren(more);else controls.replaceChildren(...actions);
+    if(first)thread.scrollTop=0;
+    else if(list.lastElementChild)list.lastElementChild.scrollIntoView({block:'nearest'});
+  }
+  more.onclick=advance;advance();
+}
+
+function openMandate(view='',choice='') {
   const p=game.player, s=p.mandate;
   if(!s || (game.inEncounter && !game.isDead) || (game.isDead && s.step!==11))return;
   if(s.step===0 && !s.aheId){offerAhe(game);game.memoryStore.save();game.save();}
@@ -14210,8 +14243,7 @@ function openMandate(view='') {
   document.getElementById('storyExit').style.display=locked?'none':'';
   document.getElementById('storyTitle').textContent=page.title;
   document.getElementById('storyLocation').textContent=page.location ? page.location+' · 修仙历 '+p.worldYear+' 年' : s.step>=10?'意识档案 / X-'+s.world:'天命之外 · 修仙历 '+p.worldYear+' 年';
-  const list=document.getElementById('storyMessages');
-  list.replaceChildren();
+  const list=document.createDocumentFragment();
   function passage(kind,text) {
     const entry=document.createElement('li');
     entry.className=kind;
@@ -14304,12 +14336,15 @@ function openMandate(view='') {
       if(!game.isDead){game.mapSystem.save();game.updateHeader();game.save();}
       if(result==='map'){dialog.close();showMap(game.pendingMainStorySites());return;}
       if(result==='leave'){closeStoryDialog();return;}
-      openMandate(result);
+      openMandate(result,action.secondary?'':action.label);
     };
     controls.appendChild(button);
   }
   if(!dialog.open)dialog.showModal();
-  document.getElementById('storyThread').scrollTop=0;
+  const reading=view!=='journal' && s.step<8 && !mandateGate(p) && !mandateTarget(p);
+  const farewell=s.step===1 && page.title==='过山口';
+  if(reading || farewell)presentStoryTurn('mandate:'+s.step+':'+(farewell?'farewell':'scene'),list,choice);
+  else {document.getElementById('storyMessages').replaceChildren(list);document.getElementById('storyThread').scrollTop=0;}
 }
 
 let game = new Game();
@@ -14504,8 +14539,7 @@ function renderFarewellStory(follow = false) {
   const { playerX, playerY } = game.mapSystem;
   const scene = getFarewellScene(game.player.farewellStory, game.mapSystem.isMarket(playerX, playerY));
   document.getElementById('storyLocation').textContent = scene.location;
-  const list = document.getElementById('storyMessages');
-  list.replaceChildren();
+  const list = document.createDocumentFragment();
   scene.lines.forEach(line => appendStoryMessage(list, line));
   const prompt = document.getElementById('storyPrompt');
   prompt.textContent = scene.prompt || '';
@@ -14522,11 +14556,7 @@ function renderFarewellStory(follow = false) {
     button.addEventListener('click', () => advanceFarewellStory(action));
     controls.appendChild(button);
   }
-  const thread = document.getElementById('storyThread');
-  // Show the opening in full, then follow new lines at the end of the transcript.
-  thread.scrollTop = game.player.farewellStory.stage === 'farewell' && !game.player.farewellStory.reply
-    ? 0 : thread.scrollHeight;
-  if (follow) controls.firstElementChild.focus({ preventScroll:true });
+  presentStoryTurn('shenyans-farewell',list,'');
 }
 
 function advanceFarewellStory(action) {
