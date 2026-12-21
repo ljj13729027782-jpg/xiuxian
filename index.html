@@ -10811,7 +10811,7 @@ class Game {
     const legacy = this.player.familyLegacy;
     if (legacy?.kind === 'wander') {
       this.showLifeEvent('event-family-legacy', '替 父 辈 赴 约',
-        '先辈曾答应替故人守住山道。故人愿以一条秘径答谢，但妖兽已经占住路口。', [
+        '你循着先辈留下的约定找到山口。等在那里的人领你走到路边，指给你看泥里的爪印：“你家长辈答应过帮我们守这条路。你若肯替他走这一趟，赶走路上的妖兽，我就带你走一条安全的近道。你愿意吗？”', [
           { id:'fight', text:'击退妖兽' }, { id:'leave', text:'辞别故人' }
         ], { kind:'legacyWander' });
       return true;
@@ -10820,14 +10820,14 @@ class Game {
       const choices = [{ id:'leave', text:'辞别乡邻' }];
       if (this.player.inventory.lingshi >= 30) choices.unshift({ id:'pay', text:'偿还旧诺 · 30 灵石' });
       this.showLifeEvent('event-family-legacy', '乡 邻 旧 诺',
-        '乡邻曾为先辈垫付灵药。若能还清三十灵石，乡邻便将先辈寄放的闭关手记交还。', choices, { kind:'legacyHome' });
+        '乡邻从柜里取出一册手记，翻到末页给你看。借药的日期、三十块灵石和先辈的签名都在。“当年买药是我垫的钱。他说还钱时来拿手记。你今天是来替他结这笔账的吗？”', choices, { kind:'legacyHome' });
       return true;
     }
     if (fate.jadeTrail?.route === 'askJade') {
       const contact = this.memoryStore.getById(fate.jadeTrail.contactId);
       const npc = contact?.isAlive ? contact : null;
       this.showLifeEvent('event-jade-token', '寻 人 辨 玉',
-        npc ? `${npc.name}认出刻纹是失传的调息口诀，愿与你一同抄录。` : '行脚道人认出刻纹是失传的调息口诀，愿意替你解读。', [
+        npc ? `${npc.name}接过你带来求教的玉牌，用指尖沿刻痕慢慢划过：“这一段我练过，记的是吐纳的节奏。我念，你抄，好不好？”` : '你带玉牌寻访识得刻纹的人。一名行脚道人听完来意，顺着刻纹比画了一遍：“你看，这两道短纹连着一道长纹，记的是吐纳的长短。我练过这套口诀，要我念给你抄吗？”', [
           { id:'readJade', text:'抄录口诀' }, { id:'leave', text:'放下玉牌' }
         ], { kind:'jadeContact', npc });
       return true;
@@ -10842,7 +10842,7 @@ class Game {
     if (fate.chimeThread && fate.chimeThread.stage === 'awaitExplore') {
       const mode = fate.chimeThread.choice || 'free';
       this.showLifeEvent('event-chime-temple', '古 钟 遗 庙',
-        '钟声引你走过山雾，荒废遗庙在晨光中现形。古钟与神坛共鸣，被困多年的守钟人残念显现，密藏石门也同时打开。', [
+        '钟声引你走过山雾，荒废遗庙在晨光中现形。古钟与神坛共鸣，被困多年的人影从钟腹里浮出来：“就是这里。把钟放上去，我就能走了。”神坛后，一扇石门也随着钟声慢慢打开。', [
           { id:'freeGuardian', text:'完成超度' }, { id:'openVault', text:'取走密藏' }, { id:'forgeChime', text:'重铸古钟' }
         ], { kind:'chimeTemple', mode });
       return true;
@@ -10868,7 +10868,7 @@ class Game {
     const thread = this.player.fate.chimeThread;
     if (!thread || thread.stage !== 'awaitMeditate') return false;
     this.showLifeEvent('event-chime-memory', '钟 中 旧 忆',
-      '闭关行功时，古钟自行共鸣。你看见一座被封死的遗庙，以及一名守钟人在最后一刻将神魂藏入钟内，等待后人完成未尽之事。', [
+      '闭关行功时，古钟自行共鸣。你看见一座被封死的遗庙，以及一名守钟人在最后一刻将神魂藏入钟内。庙门合上前，他对着钟口留了一句话：“若还有人听得见，请把钟带回供它的神坛。我的魂还困在里面，回到那里才出得来。”', [
         { id:'acceptEcho', text:'接下所托' }, { id:'bindEcho', text:'束魂问路' }, { id:'dispelEcho', text:'震散残念' }
       ], { kind:'chimeMemory' });
     return true;
@@ -13930,7 +13930,11 @@ function mandatePage(g,view=''){
     5:['wind','风魈堵住东坊城门','无相留在阵眼。你赶到东门时，风魈正扑向落在队尾的几户人家。']
   };
   if(view==='approach' && approaches[i] && !s.beaten){
-    const [art,title,detail]=approaches[i];page.illustration=art;page.headline=title;say(detail);
+    const [art,title,detail]=approaches[i];page.illustration=art;page.headline=title;
+    if(i===0)talk('阿禾','谢谢您肯送我。我跟着您走。前面那块大石头后头，就是我看到狼的地方。');
+    if(i===2)say('葛叔把验货单揣好，领你沿排水沟往山脚走。矿棚里，一个账房正在给工人结钱。');
+    if(i===5)talk('无相','多谢。顺着城墙往东走，有车堵在门洞里。车后面就是还没撤出来的人。');
+    say(detail);
     add('迎战'+arcBosses[i][0],()=>'arcBattle','斗法');return page;
   }
   const fight=label=>add(label,()=>approaches[i]?'approach':'arcBattle','斗法');
@@ -13948,9 +13952,46 @@ function mandatePage(g,view=''){
     }
     else{recall('阿禾');fight('护她过山口');add('把榜还给她',()=>{s.village='leave';next('你退了榜，阿禾另找护送的人。');});add('夺走钱袋',()=>{p.inventory.lingshi+=15;p.infamy=(p.infamy||0)+15;s.village='rob';next('你抢了阿禾的十五块灵石。她记住了你的脸。');});}
   }else if(i===1){
-    if(ahe?.isAlive && s.village!=='rob')page.illustration='roots';
+    if(!s.beaten && !s.checkJob && ahe?.isAlive && s.village!=='rob')page.illustration='roots';
     page.location=s.beaten?'青禾村 · 药田':'青石镇 · 药铺';
     const speaker=ahe?.isAlive?'阿禾':'药铺掌柜';
+    const client=s.village==='rob'?'田契所验田人':speaker;
+    if(s.beaten){
+      if(s.checkJob!=='return'){
+        page.location='青禾村 · 西田';
+        say('石甲獾钻回山林。葛叔绕开被刨过的土，在老桑树旁挖了一株参，递刀给你。切面是白的。他从坡上另挖一株，同一把刀切下去，却渗出青汁。');
+        talk('葛叔','坡上我撒过碎灵石，井边这一畦没撒。两根都是你看着挖的。回去能不能请你替我说句话？我往镇上背的确实是鲜参。');
+        add('两根都带上。我跟你回去，当面说清楚。',()=>{s.checkJob='return';});
+      }else{
+        page.location=s.village==='rob'?'青石镇 · 田契所':'青石镇 · 药铺';
+        say('你和葛叔沿原路回镇，把两截还沾着泥的参并排摆在桌上。');
+        talk('你','白的这根是我在西田第三畦亲手切的。刚出土就这样。葛叔没拿陈参充数。');
+        talk(client,'好，我照实记。葛叔，这一筐我不当陈货退你。劳烦二位在验货单上认个田号。说好的三十块灵石在这里，请点收。');
+        add('在验货单上签名，收下三十灵石',()=>{p.inventory.lingshi+=30;s.receipt=p.worldYear;if(s.village==='save'&&ahe?.isAlive)s.aheStage='dinner';next('你在验货单上写明年份、西田第三畦和埂边的双杈老桑，领了三十灵石。');});
+      }
+      return page;
+    }
+    if(s.checkJob==='later'){
+      talk(client,'好，你先忙。我把这两截参收好，等你有空再来。');
+      add('现在有空了，再谈谈验货的事。',()=>{delete s.checkJob;});
+      return page;
+    }
+    if(s.checkJob==='accepted'){
+      page.location=s.village==='rob'?'青石镇 · 田契所':'青石镇 · 药铺';
+      talk(client,'那就有劳了。我来引见。这位是葛顺，西田是他种的，今天这筐参也是他一早背来的。葛叔，这位肯陪你走一趟，帮咱们把货验清楚。');
+      say('墙边的老人扶着扁担站起来。');
+      talk('葛叔','我给你领路。不过有件事得先说：昨晚我去赶田里的石甲獾，叫它咬了腿。今早出村时它还蹲在田埂上。到了那儿，先让我指给你看。');
+      add('葛叔带路。我们先到田边看看。',()=>{s.checkJob='field';});
+      return page;
+    }
+    if(s.checkJob==='field'){
+      page.location='青禾村 · 西田';page.illustration='badger';
+      say('你替葛叔拎着空筐，从镇西门出去，沿田渠走回青禾村。到了一棵分叉的老桑树下，他伸手把你拦住。');
+      talk('葛叔','别再往前。看那几棵翻了根的参苗，底下动的就是它。');
+      say('石甲獾从土里抬起头，横在通往药田的窄埂上。');
+      add('葛叔，你退到树后。我来赶它。',()=> 'arcBattle','斗法');
+      return page;
+    }
     if(s.village==='save' && ahe?.isAlive && !s.beaten){
       if(!s.shopGreeting){
         talk('阿禾','是你啊！吃过没有？锅里正好有热汤。');
@@ -13968,19 +14009,16 @@ function mandatePage(g,view=''){
     }
     if(!s.beaten && s.village==='rob'){
       if(ahe?.isAlive)talk('阿禾','我认得你。上次在山口，你抢走了我攒的盘缠。药铺的差事我不敢托你。');
-      talk('田契所验田人','验田是我经手的事。你肯跟我到田里，当面挖一株验清楚，三十块灵石由我这边付。');
+      say('你照着榜上的落款去了镇里的田契所。送参的药农也在那里，正等着有人来验货。');page.location='青石镇 · 田契所';talk('田契所验田人','验田是我经手的事。你肯跟我到田里，当面挖一株验清楚，三十块灵石由我这边付。');
     }
     else if(!s.beaten){talk(speaker,'您摸摸这参，还带着湿泥呢。葛叔天不亮就从地里挖出来，背了一路。我当着他的面切开，一点灵气都没有。他还当我想压价。');talk('你','那就一起去田里挑。当面挖，当面切，哪边都做不了假。');talk(speaker,'我正愁没人肯跑这一趟。您若肯去，三十块灵石的验货钱，我给您留着。');}
-    if(!s.beaten){
-      say('背药筐的老人放下扁担。扎在他小腿上的布条还渗着血。');
-      talk('葛叔','先别往田里走。昨晚我去赶一头石甲獾，叫它咬了。今早我来送药，它还蹲在田埂上。');
-      fight('葛叔，你带路。到了田边我来赶它。');
-    }
-    else {say('葛叔从獾没碰过的田里挖了一株参。你切开一看，里面发白。他又挖来一株用碎灵石养的，一切就渗出青汁。');talk('葛叔','这两畦是同一天种的。坡上那畦我埋过碎灵石，只有它还出青汁。这么说，药在地里就坏了？');talk(s.village==='rob'?'田契所验田人':speaker,'是。我们亲手挖出来的，总不能还说你拿旧参充数。多谢你肯下这一趟田。劳烦在单子上署个名，三十块灵石在这儿，你点点。');add('签下验货单 · 领三十灵石',()=>{p.inventory.lingshi+=30;s.receipt=p.worldYear;if(s.village==='save'&&ahe?.isAlive)s.aheStage='dinner';next('你在西田第三畦亲手切开了刚挖的参，切面发白。你把年份、田号和埂边的双杈老桑一并写进验货单，你领到了三十灵石。');});}
+    add('我接。带我见见送参的人吧。',()=>{s.checkJob='accepted';});
+    add('这趟我现在走不开。',()=>{s.checkJob='later';});
   }else if(i===2){
     page.illustration='village';page.headline='青禾西田 · 两张单子指的是同一块地吗？';
     const dated=s.receipt?'修仙历'+s.receipt+'年':'头一次验货那天';
     if(s.beaten || s.fieldEvidence==='dated'){
+      if(!s.beaten)say('葛叔带你去村东找石匠。石匠听明白你们只想核对日子，从收据里翻出替矿上凿沟那张，递给你。');
       say('你摊开两份凭据。验货单上已有西田坏参的记录。'+(s.beaten?'矿上工账第一页记的是后来才动土开沟。':'石匠收据写的是后来才替矿上凿出排水沟。'));
       talk('葛叔','原来挖沟前，我这畦参就已经坏过了。那这些红泥到底碍不碍事？');
       talk('你','这两张纸只能说明第一批坏参跟这条沟无关。今年的事还说不准。你当初埋了碎灵石的那畦，后来长得怎么样？');
