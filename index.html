@@ -11111,7 +11111,7 @@ class Game {
           this.resolveCombatWithNPC(target, false, completeBounty);
           return;
         } else if (bt.type === 'escort') {
-          this.log(`你成功将护送目标带到了安全地点！途中遭遇了一波袭击——`, 'combat');
+          this.log(`同行的人突然拉住你：“您听，路边草里有东西。前头就是交接的地方了，可别在这儿分开。”`, 'combat');
           this.encounterMonster(completeBounty,bt.enemy);
           return;
         } else if (bt.type === 'investigate') {
@@ -11132,7 +11132,7 @@ class Game {
         } else {
           const amount = randInt(20, 60);
           this.player.inventory.lingshi += amount;
-          this.log(`你在此处找到了悬赏物品，额外获得 ${amount} 灵石。`, 'loot');
+          this.log(`${/^(寻找|搜救|找到|定位)/.test(bt.desc)?'你循着脚印找到榜上要找的人。对方扶着树站起来：“烦你回去报个平安，别让他们再满山找了。”':'你按榜上记的地方找到所需物品，仔细包好。'} 另得 ${amount} 灵石。`, 'loot');
         }
         bt.done = true;
         showScenePopup('event-bounty-complete', '悬 赏 完 成', 1500);
@@ -13761,7 +13761,7 @@ class Game {
           npc.changeRelation(this.player.id, 25);
           showScenePopup('rescue-success', '救 援 成 功', 1800);
           this.recordRescuePromise(npc, '你击退追兵，救了我', 40 * (npc.realmIndex + 1));
-          this.log(`你成功击退歹人！${npc.name}感激不尽：「多谢救命之恩！」好感+25`, 'success');
+          this.log(`追兵退远了，${npc.name}才松开捂着伤口的手：「刚才我都听见他们追到背后了。你要是晚来一步……谢谢。让我缓一口气。」好感+25`, 'success');
           this.updateHeader(); this.save(); this.showMainActions();
         },
         (dmg,battle) => {
@@ -13784,7 +13784,7 @@ class Game {
         npc.exp = REALMS[npc.realmIndex].expPerStage;
         showScenePopup('rescue-pill', '赠 药 相 助', 1800);
         this.recordRescuePromise(npc, `你赠我${needed.name}，助我准备突破`, 40 * (npc.realmIndex + 1));
-        this.log(`你将${needed.name}交给${npc.name}。${npc.name}：「大恩不言谢！」好感+30`, 'success');
+        this.log(`你将${needed.name}交给${npc.name}。${npc.name}：「我等的就是这味药。你肯匀给我，我心里有数。这份人情容我日后还你。」好感+30`, 'success');
       } else {
         this.log(`${npc.name}需要${needed ? needed.name : '突破丹药'}，但你没有。`, 'system');
       }
@@ -13797,7 +13797,7 @@ class Game {
         npc.changeRelation(this.player.id, 20);
         showScenePopup('rescue-money', '灵 石 援 助', 1800);
         this.recordRescuePromise(npc, `你在急难时借我${cost}灵石`, cost);
-        this.log(`你赠送${cost}灵石给${npc.name}。${npc.name}：「雪中送炭，此恩铭记！」好感+20`, 'success');
+        this.log(`你赠送${cost}灵石给${npc.name}。${npc.name}：「数目正好。我记下了，等手头缓过来就还你。」好感+20`, 'success');
       } else {
         this.log(`${npc.name}需要约${cost}灵石，但你灵石不足。`, 'system');
       }
@@ -13954,16 +13954,22 @@ function mandatePage(g,view=''){
     else {say('你挑了离兽穴最远的一株。切口仍是白的。坡上用碎灵石养的那几株，切口却渗出青汁。');talk(s.village==='rob'?'田契所验田人':speaker,'两株摆在这儿，这回谁都说不出是药农拿陈参糊弄人了。多谢你肯下这一趟田。劳烦在单子上署个名，三十块灵石在这儿，你点点。');add('签下验货单 · 领三十灵石',()=>{p.inventory.lingshi+=30;s.receipt=p.worldYear;if(s.village==='save'&&ahe?.isAlive)s.aheStage='dinner';next('鲜参确实坏在田里。田号和年份已记进收货簿，你领到了三十灵石。');});}
   }else if(i===2){
     page.illustration='village';page.headline=p.estate?'管田人送来一张减产单':'田契所请人查验减产的灵田';
-    talk('管田人','你在药铺签过那张验货单吧？是我家的参。我以为换一茬苗就好了。你看，水一直流到田头，叶子还是黑的。');
-    talk('你','上回我挑的那株没让獾碰过。带我看看，水从哪儿来？');
-    talk('管田人','从这口井。上游新挖了个矿洞，我去问过哪天动的土，他们把我撵出来了。');
-    if(!s.beaten){say('你只想核对动土的日子。矿头却以为你来查私矿，一见你拿出田契所的验货单，就招呼人把账收走。');fight('拦住矿头，取工账');}
-    else add('核对开工年份',()=>{next('矿洞今年才开。账上头一笔坏药更早，私矿解释不了那次减产。');});
+    if(!s.beaten){
+      talk('管田人','您还认得这张单子吗？下头是您的名字。我姓葛，那筐参就是我送的。这是我今年补种的，您摸摸这叶尖。');
+      talk('你','焦了。沟里这么多水，怎么还会干成这样？');
+      talk('管田人','我也想问。上游那矿一开，夜里凿石头凿得我睡不着。我跟他们打听头一天是什么时候开工的，他们说我想讹钱。您肯陪我去一趟吗？我就想知道明年这地还能不能种。');
+      fight('陪葛叔去矿上问开工的日子');
+    }else{
+      talk('管田人','这里写的是工钱，您替我看看日子。我认得自己的名字，这些小字实在看不清。');
+      talk('你','头一笔工钱是今年发的。你上次背参进镇的时候，他们还没开工呢。');
+      talk('管田人','那我得跟矿上赔个不是。多亏您帮我看了账，要不我还得找他们闹。走，我带您看井去，田里的水都是从那儿分出来的。');
+      add('记下开工年份，跟葛叔去看井',()=>next('矿洞开工比第一批坏参晚。葛叔领你去看灌田的井。'));
+    }
   }else if(i===3){
     page.illustration='spring';page.headline='上下游各放一枚测灵石';
     say('矿洞开得晚，解释不了第一批坏参。你沿井边的沟走了一圈，发现它在坡下分了岔。两边各放一枚测灵石，哪边亮，就往哪边找。');
-    if(!s.firstStone)add('在井边布下第一枚',()=>{s.firstStone=true;});
-    else add('在东支布石，比较读数',()=>next('井边的测石暗了，东支那枚却亮起来。你顺着绳子去捞，水流已把测石冲进山壁上的石闸。'));
+    if(!s.firstStone){talk('管田人','我每天把手伸进去试，冰凉冰凉的，跟从前一样。您要怎么试？');talk('你','水还流，不代表灵气也在。您帮我看着井边这颗石头。它要是暗了，就喊我一声。我去看东边那条沟。');add('在井边布下第一枚',()=>{s.firstStone=true;});}
+    else {talk('管田人','您看东边！我这颗刚暗，那边的水底倒亮起来了！');talk('你','我看见了。劳烦您守着井，我去把那颗捞上来。');add('沿东支追查亮光',()=>next('井边的测石暗了，东支那枚却亮起来。你顺着绳子去捞，水流已把测石冲进山壁上的石闸。'));}
   }else if(i===4){
     if(!s.beaten)page.illustration='gate';page.headline=s.beaten?'石像倒下，旧渠通向城里':'东支的测石被水卷进了旧闸';
     if(!s.beaten)say('界桩上刻着警示：越桩即驱逐。石像转过身，挡住了通往东支的渠口。');
@@ -13993,12 +13999,13 @@ function mandatePage(g,view=''){
     }
   }else if(i===6){
     page.headline='天门将开，你守井，无相守闸';
-    talk('无相','我用阵石守城。你在井边敲三下，我回两下。到时候把两边的时辰对一对。');
+    talk('无相','城里我守着。隔这么远，我喊你也听不见。试试这对测石，你敲三下。听见我回两下，就知道闸已经关严了。');
     if(!s.observation){add('先护药田',()=>{s.observation='田';s.ward=true;});add('留足灵力测完全程',()=>{s.observation='井';});}
     else if(!s.beaten){page.illustration='thunder';say('井边凝出渡劫者的影子，每出一招，测石就暗一分。');fight('守住测点');}
-    else add('对照两地的测石',()=>next(s.ward?'药田保住了。渠门封着，井底依然失去灵气。':'两地测石同时熄灭，正是天门闭合的那一刻。'));
+    else {talk('你','天门合上的时候，我这颗一下就暗了。你那边呢？');talk('无相','我手还压在闸上，没动过。门一合，我这边也暗了。我替青禾守了这么久的闸，头一回知道，关着它也留不住这股灵气。');add('对照两地的测石',()=>next(s.ward?'药田保住了。渠门封着，井底依然失去灵气。':'两地测石同时熄灭，正是天门闭合的那一刻。'));}
   }else if(i===7){
     page.headline='轮到你走进那扇天门';say('上次天门闭合，井水便失了灵气。你想看看那股灵气去了哪里。可要是连自己是谁都忘了，到了门外怎么认得故乡？你选了一件只有自己记得的事，一遍遍回想。');
+    talk('你','等我过去了，想找回青禾这口井，该往哪儿找？');talk('无相','我没过去过，给不了你方向。你只管记住家里一件事。我替你守井。要真能把信送回来，还是老规矩，你敲三下。');
     const memories=[s.receipt?'那株当面切开的坏参':'你留在井边的测石'];
     if(s.aheRescued)memories.push('渡口那只攥住你的手');
     if(s.aheMarriage)memories.push('与阿禾成亲的那天');
@@ -14034,7 +14041,9 @@ function aheVisit(g){
         ['等她收铺',()=>{s.mealYear=p.worldYear;go('return','那天验完药，你留下来陪我吃了顿饭。');}],['今天先走',()=>{}]]);break;
     case 'return':
       scene('dinner','阿禾端来两碗面，把卧着荷包蛋的那碗推给你。吃完，她取出三根参：「师傅让我明天独自收货。你帮我打乱，我闭眼挑一回？」',[
-        ['留下陪她验参',()=>{s.mealYear=p.worldYear;go('flood','你陪我练验药。我约你在渡口交完货后吃饭。');}]]);break;
+        ['留下陪她验参',()=>{s.mealYear=p.worldYear;go('appointment','你陪我练验药。我约你在渡口交完货后吃饭。');}]]);break;
+    case 'appointment':
+      scene(null,'阿禾蒙上眼摸了一遍，把那根发软的参放到一边。睁眼一看，挑对了。她松了口气：「明儿这批药归我押车。我在渡口卸完货，请你吃碗船面，行吗？」',[['约好在渡口见',()=>go('flood','我们约在渡口吃碗船面。')]]);break;
     case 'flood':
       scene(null,'第二天你按约到渡口吃饭，药车停在半截桥面上。车夫趴在岸边喊：「姑娘，把药篓松开！抓紧绳！」你往下一看，水已经漫到了阿禾的肩。',[
         ['下水救她 · 耗一半当前灵力',()=>{p.spirit=Math.floor(g.currentSpirit()/2);s.aheRescued=true;s.rescueYear=p.worldYear;go('recover','桥塌时你下水拉住了我，我们一起回到了岸上。');}],['托渡工接应，自己离开',()=>go('missed','渡工把我救了起来。那顿饭没吃成。')]]);break;
@@ -14478,7 +14487,8 @@ function getFarewellScene(story, atMarket) {
     ['narration', '沈砚的妹妹一眼就认出了那截玉。'],
     ['player', '他让我把这个交给你。'],
     ['npc', '他走之前，还说了什么？', '沈砚的妹妹'],
-    ['narration', '你想起天亮时山上的风。至于他去了哪里，你说不上来。'],
+    ['player','他说，怕见了你，你又留他吃早饭。他舍不得走。'],
+    ['npc','这个人……一碗粥能耽误他多久。谢谢你跑这一趟。你吃过没有？锅里还有。','沈砚的妹妹'],
     ['event', '本段结束 · 断玉已归还'],
   );
   return { location:'山下 · 清晨', lines, actions:[['返回历练', 'close']] };
@@ -16240,6 +16250,7 @@ function renderMarketBounty(body, p) {
     div.className = 'shop-item';
     div.style.borderLeftColor = '#e67e22';
     div.innerHTML = `<div class="item-info"><div class="item-name">${bt.desc}</div><div class="item-desc">${game.travelDistance(bt.x,bt.y)} 格 · ${bt.reward} 灵石 · ${bt.enemy?getRealmFullName(bt.enemy.realmIndex,bt.enemy.stageIndex)+(bt.type==="investigate"?"（可能遇敌）":"敌手"):bt.type==="fetch"?"无需斗法":"敌境未知"}</div></div>`;
+    const message=document.createElement('p');message.className='item-desc';message.textContent='管榜人：“'+bountyDialogue(bt,done)+'”';div.querySelector('.item-info').append(message);
     if (done) {
       const btn = document.createElement('button');
       btn.className = 'btn btn-sm';
@@ -16273,7 +16284,7 @@ function renderMarketBounty(body, p) {
         p.bountyTask = { ...bt, done: false };
         game.player.bountyBoard = game.player.bountyBoard.filter(b => b !== bt);
 
-        game.log(`接取悬赏：${bt.desc}`, 'system');
+        game.log('管榜人把地点圈给你：“'+bountyDialogue(bt,false)+'”', 'system');
         game.save(); showMarket();
       };
       div.appendChild(btn);
@@ -16298,6 +16309,17 @@ const BOUNTY_ACTIONS = [
   { type: 'investigate', verbs: ['调查','探查','侦察','查明'], targets: ['异常灵气波动','妖兽暴动源头','失踪弟子下落','神秘阵法来源','鬼修出没之地','走私灵石的据点','废弃洞府异象','诡异雾气来源','地下密道','古阵残留'] },
 ];
 
+function bountyDialogue(bt,done){
+  const searching=/^(寻找|搜救|找到|定位)/.test(bt.desc);
+  const lines={
+    slay:['赶集的人这几天都绕那段路。劳烦你走一趟，把榜上这头妖兽赶走。','路能走了？好，我这就把榜撤下来，省得挑担的人再绕半座山。'],
+    capture:['通缉榜上有名字。到了地方先认清人，再动手，别伤了过路的。','我把名字从榜上划了。辛苦你跑这一趟。'],
+    fetch:searching?['人最后在我圈的地方露过面。找到以后，劳烦替我们问一句平安。','人找到了？好，好。我先给等消息的人回句话。']:['要找的东西、出产的地方，都在这张单子上。你带回来，我当面验。','让我对对单子。嗯，是这件，一路护得挺好。'],
+    escort:['这一路有人要跟你同行。到了交接的地方也别急着走，看着人平安到了再回来。','人送到了，我就放心了。你这一路担的风险，我们记着。'],
+    investigate:['来报信的人各说各的。你替我去看看，究竟是什么，回来照实说就行。','原来是这么回事。我把你亲眼见到的记下来，免得再有人传岔。']
+  };
+  return (lines[bt.type]||lines.fetch)[done?1:0]+(done?'这是说好的'+bt.reward+'块灵石，你点一点。':'回来交差，按榜付你'+bt.reward+'块灵石。');
+}
 function refreshBountyBoard() {
   const p=game.player, ri=p.realmIndex;
   const local=game.mapSystem.getReachable(game.mapSystem.playerX,game.mapSystem.playerY,2);
@@ -16382,7 +16404,7 @@ function showSect() {
     dutyBtn.className = 'btn'; dutyBtn.style.cssText = 'width:100%;margin-top:8px';
     dutyBtn.disabled = p.lastSectDutyYear === p.worldYear;
     dutyBtn.textContent = dutyBtn.disabled ? '本年宗门任务已完成' : '领取宗门任务';
-    dutyBtn.onclick = () => { closeSect(); completeSectDuty(sect); };
+    dutyBtn.onclick = () => { closeSect(); const years=1+Math.min(2,Math.floor((p.sectRank||0)/3));showJourneyChoices('山门执事 · 巡山押运',['执事把押运簿摊开：“灵材要从山门过，沿途的岗也得有人去看。轮到你这班，得留出'+years+'年。你手头若有急事，我先记别人。”'],[['接下这班差事',()=>completeSectDuty(sect)],['这次先不接',()=>showSect()]]); };
     body.appendChild(dutyBtn);
     const quitBtn = document.createElement('button');
     quitBtn.className = 'btn';
@@ -16448,7 +16470,7 @@ function completeSectDuty(sect) {
     game.log('你履行了先辈留下的巡山之约。宗门额外记下 25 点贡献。', 'success');
   }
   showScenePopup('event-sect-duty', `${sect.name} · 宗门任务`, 2200, true);
-  game.log(`你完成了巡查山门、押运灵材的宗门任务。寿元-${years}，宗门贡献+${contribution}，灵石+${lingshi}。`, 'success');
+  game.log(`执事逐项勾过押运簿：“人和灵材都回来了。辛苦，这班我替你销了。”寿元-${years}，宗门贡献+${contribution}，灵石+${lingshi}。`, 'success');
   game.updateHeader(); game.save(); game.showMainActions();
 }
 
