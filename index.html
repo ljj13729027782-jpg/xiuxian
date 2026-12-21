@@ -13882,6 +13882,35 @@ function mandatePage(g,view=''){
   const say=(...v)=>page.lines.push(...v), add=(label,run,note)=>page.actions.push({label,run,note});
   const next=text=>{mandateRecord(g,text);s.step++;s.arrived=false;delete s.beaten;delete s.question;};
   if(view==='journal'){page.title='前尘';say(...s.events.map(e=>'修仙历 '+e.year+' 年　'+e.text));add('继续主线',()=>{});return page;}
+  // Existing escort saves can also finish the conversation before starting the pharmacy job.
+  if(i===1 && s.village==='save' && !s.arrived && !s.passFarewell && !view){
+    page.title='过山口';page.location='青禾村 · 山口';
+    const talk=(name,line)=>say([name,line]);
+    const alive=g.memoryStore.getById(s.aheId)?.isAlive;
+    if(alive && !s.passReply){
+      page.headline='狼退进了山林。阿禾这才从石头后面出来。';
+      say('她捡起掉在地上的钱袋，数了两遍，把十五块灵石放到你手里。');
+      talk('阿禾','刚才你喊我趴下，我听见了。可我腿软，蹲到一半就摔了。你看见没有？');
+      add('看见了。膝盖还疼吗？',()=>{s.passReply='knee';});
+      add('我也摔了一跤，你看见没有？',()=>{s.passReply='laugh';});
+      add('这十五块，真是你自己挣的？',()=>{s.passReply='wage';});
+      return page;
+    }
+    if(alive){
+      const replies={
+        knee:['看见了。膝盖还疼吗？','蹭掉点皮。我娘缝的这条裤子倒是结实。','她走了两步给你看。见你还盯着她的膝盖，她索性先迈过了路边那道沟。'],
+        laugh:['我也摔了一跤，你看见没有？','看见了！我还以为那是你们练剑的招式。','你把袖口翻给她看，上面还粘着泥。她终于笑出了声。'],
+        wage:['这十五块，真是你自己挣的？','嗯。挖一筐黄精才换一块。我数得慢，是舍不得。可你要是没来，我今天还在石头后头蹲着呢。','她把空钱袋仔细折好，收进了贴身的衣袋。']
+      };
+      const [q,answer,beat]=replies[s.passReply];
+      talk('你',q);talk('阿禾',answer);say(beat);
+      talk('阿禾','我叫阿禾。青石镇上，门口晒着两排竹筛的就是我们药铺。往后你来镇上吃面，可别去街口那家。');
+      talk('你','他家的面不好吃？');
+      talk('阿禾','好吃。可你在那儿吃饱了，我还拿什么请你？');
+      add('跟阿禾道别',()=>{s.passFarewell=true;mandateRecord(g,'阿禾去了青石镇药铺。她说，下次到镇上，留着肚子去找她。');});
+      return page;
+    }
+  }
   const gate=mandateGate(p),target=mandateTarget(p);
   if(gate || target){page.headline=arcGoals[i];const last=s.events.at(-1);if(last)say(last.text);say(gate?'开启条件：'+gate+'。':'前往'+target.name+'（'+(target.x+1)+'，'+(target.y+1)+'），抵达后探索。');if(target)add('打开地图',()=> 'map');return page;}
   const talk=(name,line)=>say([name,line]);
@@ -13907,6 +13936,10 @@ function mandatePage(g,view=''){
   }else if(i===1){
     if(ahe?.isAlive && s.village!=='rob')page.illustration='roots';page.headline='一担刚挖的药，为什么不能入药？';
     const speaker=ahe?.isAlive?'阿禾':'药铺掌柜';
+    if(s.village==='save' && ahe?.isAlive && !s.beaten && s.passReply){
+      talk('阿禾',({knee:'还记得我那条摔破的裤子吗？补丁都洗白了。快进来，我给你留个座。',laugh:'你袖口今天挺干净。看来进镇这一路，没用上那招摔跤的剑法？',wage:'你当年问我那十五块灵石怎么挣的。喏，就是收这种药。现在轮到我给人结钱了。'})[s.passReply]);
+      talk('你','我看见门口贴的悬赏了。是你们的药出了事？');
+    }
     if(s.village==='rob')talk(speaker,'这笔生意我不交给你。田契所的人要验田，你自己去找他们。');
     else talk(speaker,'葛叔刚挖的参，切开却一点灵气都没有。三十灵石，请你到田里亲自挑一株，我们当面验。');
     if(!s.beaten){say('石甲獾拱坏了两畦药，昨晚还咬伤了人。要验没被拱过的田，先把它赶走。');fight(s.village==='rob'?'随田契所下田 · 驱獾':'接单下田 · 驱獾');}
