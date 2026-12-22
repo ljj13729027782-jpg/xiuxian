@@ -3412,6 +3412,13 @@ body::before {
   background:#102016 var(--hero-art) 55% top/auto 310% no-repeat;
 }
 .story-portrait img { position:absolute; width:auto; height:315%; max-width:none; left:44%; top:-7%; transform:translateX(-50%); }
+.npc-card-avatar img.npc-portrait.wanning {position:absolute!important;left:50%!important;top:-23%!important;height:265%!important;width:auto!important;max-width:none!important;transform:translateX(-45%)!important;}
+.story-portrait img.lu-face { height:407%;left:50%;top:-2%;transform:translateX(-50%); }
+.story-thought {color:#e3dbb6;font-size:14px;line-height:1.72;padding:2px 12px;border-left:2px solid #aa914f;margin:0 4px;}
+.story-thought::before {content:"心声";display:block;color:#e5be72;font-size:12px;font-weight:bold;letter-spacing:2px;margin-bottom:3px;}
+.story-portrait img.wan-face { height:285%;left:50%;top:-29%;transform:translateX(-45%); }
+.story-portrait img.old-face { height:290%;left:50%;top:-33%;transform:translateX(-69%); }
+.story-portrait img.dragon-face,.story-portrait img.sword-face { height:100%;left:50%;top:0; }
 .story-speech { display: grid; min-width: 0; max-width: min(calc(100% - 53px), 430px); }
 .story-speaker { margin: 0 2px 4px; font-size: 12px; line-height: 1.25; color: var(--gold); }
 .is-player .story-speech { justify-items: end; }
@@ -6274,6 +6281,7 @@ function getNpcPortraitAsset(gender, index) {
 }
 
 function renderNpcPortrait(npc, inDuel=false) {
+  if(npc?.role==='wanning' && !inDuel)return '<img class="npc-portrait wanning" src="assets/qinghe-story-wan.webp" alt="姜晚宁">';
   if (!npc) return '';
   const look = normalizeNpcAppearance(npc.appearance, npc.id, npc.gender);
   const isMinor = npc.isChild || npc.isMinor || (npc.age!=null && npc.age<20);
@@ -6533,7 +6541,7 @@ class EvolutionEngine {
         events.push({ type: 'death', npcId: npc.id, text: `传闻${npc.sect}的${npc.name}已经陨落，享寿${npc.lifeMax}载。` });
         continue;
       }
-      if (npc.role!=='ahe' && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
+      if (!['ahe','wanning'].includes(npc.role) && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
         const gain = Math.floor(randInt(10, 50) * (1 + npc.realmIndex * 0.5));
         npc.exp = Math.min(npc.exp + gain, REALMS[npc.realmIndex].expPerStage);
         if (canBreakthrough(npc)) {
@@ -7193,7 +7201,7 @@ class Game {
       this.die('观测记录已送回此界。飞升者没有回来。', { ascended:true });
       return;
     }
-    if(!previousArc && this.player.mandate) this.log('【天命之外】青禾村贴了一张除妖榜。打开「当前任务」查看。','milestone');
+    if(!previousArc && this.player.mandate) this.log('【天命之外】青禾村有人贴榜求护送。打开「当前任务」查看。','milestone');
     this.initLegends();
     this.resolveFavorPromises();
     if(this.player.mandate?.wave || this.player.mandate?.step>=9) return;
@@ -7539,6 +7547,13 @@ class Game {
     this.settleBusiness();
     this.player.lifeCurrent -= years;
     const story=this.player.mandate;
+    if(story?.estate==='share' && story.war!=='away' && story.rentYear<this.player.worldYear){
+      const share=60*(this.player.worldYear-story.rentYear);
+      story.rentYear=this.player.worldYear;
+      this.player.inventory.lingshi+=share;
+      this.trackStat('lingshiEarned',share);
+      this.log('临渊集市分红到账 '+share+' 灵石。','loot');
+    }
     document.getElementById('worldYear').textContent = this.player.worldYear;
     for (const npc of this.memoryStore.getAlive()) {
       const deal = npc.chatDeal;
@@ -7548,7 +7563,23 @@ class Game {
         this.rememberNpc(npc, deal.kind === 'entrust' ? '你取走了我的丹药，约好回话却失约了' : '我借给你的丹药到期未还', 'chatDeal');
         this.log(`${escapeAiDialogue(npc.name)}托人来信追问${deal.kind === 'entrust' ? '你取走的丹药和当时的承诺' : '到期未还的丹药'}。`, 'system');
       }
+      if(npc.id===story?.wanId){
+        npc.age+=years;
+        npc.lifeCurrent=Math.max(1,npc.lifeCurrent-years);
+        continue;
+      }
+      if(npc.id===story?.aheId && npc.age<55 && npc.age+years>=55 && npc.lifeCurrent>years && story.aheStage)this.log('阿禾已过半百。下次长久闭关前，可回青石镇探望。','milestone');
       npc.lifeCurrent -= years;
+      if(npc.id===story?.aheId && npc.lifeCurrent<=0){
+        story.deathYear=this.player.worldYear+npc.lifeCurrent;
+        story.aheStage='';
+        npc.age=npc.lifeMax;
+        npc.lifeCurrent=0;
+        npc.isAlive=false;
+        this.rememberNpc(npc,story.atBed?'你坐在床边，陪我走完了最后的日子。':'阿禾在青石镇寿终。','relationship');
+        mandateRecord(this,story.atBed?'你陪阿禾走到了最后。':'阿禾在修仙历'+story.deathYear+'年过世，享年'+npc.age+'岁。');
+        continue;
+      }
       if (npc.lifeCurrent <= 0) {
         npc.isAlive = false;
         if (npc.role === 'concubine') this.player.concubines = (this.player.concubines||[]).filter(id => id !== npc.id);
@@ -7562,7 +7593,7 @@ class Game {
         const isConcubine = npc.role === 'concubine';
         const isPuppet = npc.role === 'puppet';
         const causes = ['寿元耗尽','修炼走火入魔','遭妖兽袭击','突破失败灵力反噬','被仇家追杀','陨落于秘境之中','遭遇天劫'];
-        const cause = thunder ? '命雷降临' : npc.lifeCurrent <= -20 ? '寿元耗尽' : randPick(causes);
+        const cause = npc.lifeCurrent <= -20 ? '寿元耗尽' : randPick(causes);
         let deathMsg = '';
         if (isConcubine) deathMsg = `你的${this.player.gender === '男' ? '侍妾' : '男宠'}<span class="npc-name">${npc.name}</span>因${cause}而陨落！`;
         else if (isPuppet) deathMsg = `你的傀儡<span class="npc-name">${npc.name}</span>因${cause}而损毁！`;
@@ -7650,7 +7681,7 @@ class Game {
       const bonds = this.player.bonds || [];
       const isClose = bonds.includes(npc.id) || npc.role === 'sibling' || npc.siblingOfPlayer || this.player.master === npc.id ||
         (this.player.disciples||[]).includes(npc.id) || npc.childOfPlayer;
-      if (!isClose || npc.errand || this.onDuty('guard').some(n=>n.errand.target===npc.id)) continue;
+      if (npc.id===story?.wanId || npc.id===story?.aheId || !isClose || npc.errand || this.onDuty('guard').some(n=>n.errand.target===npc.id)) continue;
       if (npc.rescueTask) {
         npc.lifeCurrent = Math.max(npc.lifeCurrent, this.owns('同心铃')?30:10);
       }
@@ -9936,6 +9967,7 @@ class Game {
 
     this.mapSystem.playerX = tx;
     this.mapSystem.playerY = ty;
+    if(this.player.mandate?.scene && dist>0)this.player.mandate.arrived=false;
     this.mapSystem.save();
     this.trackStat('moved', dist);
 
@@ -10133,7 +10165,7 @@ class Game {
     if (year < (fate.proactiveNpcUntil || 0)) return false;
     const candidates = this.memoryStore.getAlive().filter(npc => {
       if (npc.errand || !npc.isPermanent || npc.isChild || isPlayerCloseFamily(npc)) return false;
-      if (npc.role === 'concubine' || npc.role === 'puppet' || npc.spouse === '__player__') return false;
+      if (isJourneyActor(npc) || npc.role === 'concubine' || npc.role === 'puppet' || npc.spouse === '__player__') return false;
       return year - (npc.lastProactiveYear || -99) >= 5;
     });
     if (!candidates.length) return false;
@@ -10901,7 +10933,7 @@ class Game {
       const site=mandateTarget(this.player);
       if(trigger!=='explore' || !site || this.travelDistance(site.x,site.y)) return false;
       arc.arrived=true;
-      mandateRecord(this,mandatePurpose(this));
+      if(!arc.history?.length)mandateRecord(this,'抵达'+site.name+'。');
       this.save();this.updateHeader();openMandate();
       return true;
     }
@@ -10994,6 +11026,10 @@ class Game {
 
   mainStoryMeditationMultiplier() {
     const arc=this.player.mandate;
+    if(arc?.scene){
+      const pond=arc.locations.潭;
+      return arc.estate==='cave' && !this.travelDistance(pond.x,pond.y)?1.3:1;
+    }
     if(arc?.step>=5 && !this.travelDistance(arc.sites[1].x,arc.sites[1].y)) return 1.2;
     const story = this.player.mainStory;
     return story?.retest?.length === 4 && story.sites?.some(site =>
@@ -11021,7 +11057,7 @@ class Game {
     const arc=this.player.mandate;
     if(arc){
       const gate=mandateGate(this.player);
-      return '天命之外 · '+mandateTitles[arc.step]+(gate?' · '+gate:'');
+      return '天命之外 · '+(arc.scene?journeyScenes[arc.scene][1]:'飞升')+(gate?' · '+gate:'');
     }
     const p = this.player;
     const story = p.mainStory;
@@ -11329,7 +11365,7 @@ class Game {
 
   triggerRandomEvent() {
     this.trackStat('npcMet');
-    const alive = this.memoryStore.getAlive().filter(n=>!n.errand);
+    const alive = this.memoryStore.getAlive().filter(n=>!n.errand && !isJourneyActor(n));
     let npc, isOld = false;
     if (alive.length > 0 && Math.random() < 0.4) {
       npc = randPick(alive); isOld = true;
@@ -11579,6 +11615,7 @@ class Game {
       this.log('还没来得及反应，一股吸力将你卷入虚空……', '');
       this.mapSystem.playerX = nx;
       this.mapSystem.playerY = ny;
+      if(this.player.mandate?.scene)this.player.mandate.arrived=false;
       const destCell = this.mapSystem.getCell(nx, ny);
       const locDesc = destCell.type === 'market' ? '一座城镇' : destCell.type === 'sect' ? '一处宗门驻地' : `灵气${QI_NAMES[destCell.qi]}之地`;
       this.log(`你被传送到了（${nx+1},${ny+1}），${locDesc}。`, 'success');
@@ -11683,7 +11720,7 @@ class Game {
 
   encounterCultivator() {
     this.trackStat('npcMet');
-    const alive = this.memoryStore.getAlive().filter(n=>!n.errand);
+    const alive = this.memoryStore.getAlive().filter(n=>!n.errand && !isJourneyActor(n));
     let npc, isOld = false;
 
     if (alive.length > 0 && Math.random() < 0.4) {
@@ -12344,7 +12381,7 @@ class Game {
       ];
       this.log(randPick(DUAL_SCENES), 'pink');
       this.log(`修为+${expGain}，气血+${hpGain}，寿元+${lifeGain}。`, 'pink');
-      if (npc.role!=='ahe' && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
+      if (!['ahe','wanning'].includes(npc.role) && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
         const npcExpGain = Math.floor(expGain * 0.6);
         npc.exp = Math.min((npc.exp || 0) + npcExpGain, REALMS[npc.realmIndex].expPerStage);
         if (canBreakthrough(npc) && Math.random() < REALMS[npc.realmIndex].breakChance) {
@@ -12566,14 +12603,6 @@ class Game {
       return;
     }
 
-    const arc=this.player.mandate;
-    if(arc?.aheStage==='visits' && this.retreatYears()>1 && this.memoryStore.getById(arc.aheId)?.isAlive){
-      arc.aheStage='confess';this.save();
-      showJourneyChoices('闭关前的约定',['阿禾托你闭关前去青石镇见她。'],[
-        ['先去辞行',()=>{if(this.currentTown()?.name==='青石镇')aheVisit(this);else showMap([MARKET_POSITIONS[0]]);}],
-        ['照常闭关',()=>this.meditate(planned)]]);
-      return;
-    }
     this.setActivity('meditate');
     if (!planned) showScenePopup('meditate', '闭 关 修 炼');
     const yearsSpent = this.retreatYears();
@@ -13842,7 +13871,11 @@ class Game {
 // 天命之外。只保存已发生的事，选项随人物、坐标和资源重新生成。
 function beginMandate(g, echo = '') {
   const p = g.player;
-  if (p.mandate || p.mainStory?.ending || !g.mapSystem.grid?.length) return;
+  if(p.mainStory?.ending || !g.mapSystem.grid?.length)return;
+  if(p.mandate){
+    startJourney(g,p.mandate);
+    return;
+  }
   const sites = [];
   g.mapSystem.grid.forEach((row,y)=>row.forEach((cell,x)=>{
     if (cell.type==='normal' && !cell.rift && !cell.ruin) sites.push({x,y});
@@ -13853,299 +13886,1255 @@ function beginMandate(g, echo = '') {
   const ruin=sites.filter(v=>v!==village).sort((a,b)=>g.travelDistance(b.x,b.y)-g.travelDistance(a.x,a.y))[0];
   p.mandate={step:0,sites:[{...village,name:'青禾村'},{...ruin,name:'无昼遗城'}],
     events:[],echo,world:randInt(1000000,9999999),iteration:randInt(1000,99999)};
+  startJourney(g,p.mandate);
 }
 
-const mandateTitles=['过山口','药铺验货','少收一季药','井边测灵','地下旧渠','无昼城查阵','天门同测','渡前留印','九重天劫','无身','晶圆阵列','回声'];
-const arcGoals=['揭榜护送阿禾过山口。','青石镇药铺贴了悬赏：查明刚出土的药参为什么失了灵气。','葛叔托人带来你签过的验货单，请你回青禾核对田号。','在青禾支脉布石，查清灵气往哪里走。','进入旧渠，取回东支的测石。','带测石和田账去无昼城查阵。','回青禾与无相同时封渠验流。','选一件亲身经历过的事，作为渡劫时的记忆。','独自承受九重天雷。','凭记忆辨认故土。','沿飞升时的流向查找接收端。','查看本世留下的结果。'];
-function mandatePurpose(g){return arcGoals[g.player.mandate.step];}
-function mandateGate(p){
-  const i=p.mandate.step;
-  if(i<8 && p.realmIndex<i)return '修至'+REALMS[i].name+'境';
-  if(i===8 && !isMaxRealm(p.realmIndex,p.stageIndex))return '修至渡劫大圆满';
-  return '';
+// 每个地点下的对话按回合存档。地点变化才重新定位，问答和战斗保留原地的对话。
+const journeyScenes = {
+  pass:     [0,'过山口','村口','青禾村有人出十五灵石，请人护送她过山口。'],
+  shop:     [0,'药铺里的晚饭','镇','去青石镇卖药。阿禾就在东街的药铺学徒。'],
+  pond:     [1,'碧潭寻泉','潭','碧潭招筑基修士勘泉。山下的茶棚挂着告示，先去看价。'],
+  farewell: [1,'关门以后','镇','动身前回药铺，赴阿禾的约。'],
+  marsh:    [2,'雷泽取甲','泽','无相悬赏雷鼋甲。去雷泽找陆沉。交甲能换灵石，也能换近观天劫的机会。'],
+  siege:    [3,'临渊城外','城','去江口观劫要过临渊城。西门外的兽群截断了去路。'],
+  watch:    [3,'无相渡劫','岸','无相将于江口渡劫。到观礼台看他如何应付天雷。'],
+  herb:     [4,'雾谷争药','谷','你要炼一炉护神丹，药方里的紫心兰只在雾谷生长。'],
+  return:   [4,'东街旧址','镇','陪姜晚宁去青石镇买药引，把欠她的药补上。'],
+  river:    [4,'江上猎妖','潭','沿江追查被捕的水族，查清秦烈究竟奉了谁的命。'],
+  dream:    [5,'黄泉旧梦','洞','姜晚宁约你去照魂洞，替她护法，查清梦里的人是谁。'],
+  porch:    [5,'药铺的后门','镇','姜晚宁约你在青石镇东街见面。她又想起了一些在药铺生活的往事。'],
+  war:      [5,'临渊决战','城','青蛟即将化龙。陆沉邀你到临渊城，共议江防。'],
+  sword:    [6,'三万年的剑','洞','与姜晚宁循镜背的剑印进入洞天，查清飞升者为何留下本命剑。'],
+  home:     [7,'最后一次回镇','镇','赴姜晚宁的约，商量渡劫前还缺什么。'],
+  summit:   [8,'九重天劫','峰','到两峰之间布阵，各自迎接九重天劫。'],
+  beyond:   [9,'飞升','', '两道接引之光同时升起。'],
+  worlds:   [10,'天外','', ''],
+  ending:   [11,'两世','', '']
+};
+const journeyPlaces={村口:'青禾村',潭:'碧潭',城:'临渊城',泽:'雷泽',岸:'江口',谷:'雾谷',洞:'照魂洞天',峰:'双峰渡劫台'};
+function isJourneyActor(n){
+  return n.role==='ahe' || n.role==='wanning';
 }
-function mandateTarget(p){
-  const s=p.mandate;
-  if(!s || s.arrived || mandateGate(p))return null;
-  if(s.step===1)return MARKET_POSITIONS[0];
-  if([0,2,3,6].includes(s.step))return s.sites[0];
-  if([4,5].includes(s.step))return {...s.sites[1],name:s.step===4?'地下旧渠':'无昼城'};
-  return null;
+function startJourney(g, s) {
+  if(s.scene || s.step>=8) return;
+  const sites=[];
+  g.mapSystem.grid.forEach((row,y)=>row.forEach((cell,x)=>{
+    if(cell.type==='normal' && !cell.rift && !cell.ruin && !s.sites.some(v=>v.x===x&&v.y===y))sites.push({x,y});
+  }));
+  sites.sort((a,b)=>g.travelDistance(a.x,a.y)-g.travelDistance(b.x,b.y));
+  s.locations={村口:s.sites[0],镇:MARKET_POSITIONS[0],洞:s.sites[1]};
+  for(const key of ['潭','泽','城','岸','谷','峰']){
+    const index=Math.floor(sites.length/3);
+    s.locations[key]=sites.splice(index,1)[0]||s.sites[1];
+  }
+  s.history=[];
+  s.turn='start';
+  s.scene='pass';
+  if(s.step>0){
+    // 已结算的护送和旧支线关系继续生效，旧版井渠任务的战斗标记不能抵掉新场景。
+    const met=g.memoryStore.getById(s.aheId);
+    s.oldRoad=true;
+    s.scene=s.village==='save' && met?.isAlive && !s.aheRescued && !s.aheMarriage && !['missed','friend','parted'].includes(s.aheStage)?'shop':'pond';
+    s.love=s.aheMarriage?'married':s.aheStage;
+    s.aheRescued=!!s.aheRescued;
+    s.arrived=false;
+    s.events.push({year:g.player.worldYear,text:'旧事已收入前尘。陆沉在青石镇贴了寻泉的告示，想找人一道开辟洞府。'});
+  }
+  s.step=journeyScenes[s.scene][0];
+  if(s.aheId && !g.memoryStore.getById(s.aheId)?.isAlive)s.deathYear=g.player.worldYear;
+  s.aheStage=s.village==='save' && s.scene==='pond'?'visit':'';
 }
 function mandateRecord(g,text){
   g.player.mandate.events.push({year:g.player.worldYear,text});
   g.log('【天命之外】'+escapeAiDialogue(text),'milestone');
 }
+function mandatePurpose(g){
+  const s=g.player.mandate;
+  return s.scene ? journeyScenes[s.scene][3] : '继续渡劫与飞升。';
+}
+function mandateGate(p){
+  const s=p.mandate;
+  if(s.step===8 && !isMaxRealm(p.realmIndex,p.stageIndex))return '修至渡劫大圆满';
+  if(s.scene==='herb' && s.bloom>p.worldYear)return '紫心兰还要'+(s.bloom-p.worldYear)+'年开花';
+  if(s.step<8 && p.realmIndex<s.step)return '修至'+REALMS[s.step].name+'境';
+  return '';
+}
+function journeyPlace(s){
+  const key=journeyScenes[s.scene][2];
+  if(!key)return null;
+  return {...s.locations[key],name:journeyPlaces[key]||'青石镇'};
+}
+function mandateTarget(p){
+  const s=p.mandate;
+  if(!s?.scene || s.arrived || mandateGate(p))return null;
+  return journeyPlace(s);
+}
 function mandatePeople(g){
   return g.memoryStore.getAlive().filter(n=>g.knowsPerson(n)&&n.role!=='puppet').sort((a,b)=>b.getRelation(g.player.id)-a.getRelation(g.player.id));
 }
-const arcBosses=[
-  ['青山狼','monster','wolf'],['石甲獾','monster','badger'],['私矿头目','combat','mine'],null,['守闸傀儡','combat','gate'],['东坊风魈','monster','wind'],['渡劫者的雷身','combat','thunder']
-];
+function offerAhe(g){
+  const s=g.player.mandate;
+  if(s.aheId)return g.memoryStore.getById(s.aheId);
+  const n=g.generator.createRandomNPC(0,{name:'阿禾',gender:'女',age:18,realmIndex:0,stageIndex:0,exp:0,
+    lifeMax:78,lifeCurrent:60,isChild:false,role:'ahe',sect:'凡人',appearance:{portrait:0}});
+  s.aheId=n.id;
+  g.memoryStore.add(n);
+  n.mapX=MARKET_POSITIONS[0].x;n.mapY=MARKET_POSITIONS[0].y;
+  g.mapSystem.getCell(n.mapX,n.mapY).npcIds.push(n.id);
+  g.rememberNpc(n,'我在青禾村贴榜，请人送我过山。','relationship');
+  return n;
+}
+function journeyParty(g){
+  const p=g.player,s=p.mandate;
+  let n=g.memoryStore.getById(s.wanId);
+  if(s.scene==='herb' && s.arrived && !n){
+    n=g.generator.createRandomNPC(3,{name:'姜晚宁',gender:'女',age:Math.max(40,Math.min(210,p.worldYear-s.deathYear-1)),
+      realmIndex:3,stageIndex:2,lifeMax:1000,lifeCurrent:790,role:'wanning',sect:'散修',appearance:{portrait:6}});
+    n.lifeCurrent=n.lifeMax-n.age;
+    s.wanId=n.id;
+    g.memoryStore.add(n);
+    n.changeRelation(p.id,10);
+    g.rememberNpc(n,'雾谷初遇，我们同时看中了那株紫心兰。','relationship');
+  }
+  if(n && n.isAlive && !mandateGate(p)){
+    const realm=({herb:3,return:3,river:4,dream:4,porch:4,war:5,sword:6})[s.scene]??7;
+    if(s.scene==='summit')n.stageIndex=3;
+    if(realm>n.realmIndex){
+      n.realmIndex=realm;n.stageIndex=realm===7 && s.scene==='summit'?3:2;
+      n.lifeMax=REALMS[realm].lifeMax;n.lifeCurrent=Math.max(n.lifeCurrent,n.lifeMax-n.age);
+      n.hpMax=REALMS[realm].hpMax;
+    }
+  }
+  return n;
+}
+const journeyEnemies={
+  wolf:['青山狼王',0,'wolf'],pond:['碧潭青蛟',1],turtle:['雷泽古鼋',2,'turtle'],ape:['撼山魔猿',3],
+  qin:['猎妖使秦烈',4,null,3],soul:['噬魂古兽',5,'soul'],dragon:['渡劫青蛟',5],lu:['陆沉',5,null,'assets/npc-luchen.webp'],
+  ward:['镇海阵灵',5,'gate'],bolt:['青蛟的劫雷化身',5,'thunder'],sword:['上古剑灵',6,'sword']
+};
 function mandatePage(g,view=''){
-  const p=g.player,s=p.mandate,i=s.step;
-  const page={title:mandateTitles[i],lines:[],actions:[]};
-  const say=(...v)=>page.lines.push(...v), add=(label,run,note)=>page.actions.push({label,run,note});
-  const next=text=>{mandateRecord(g,text);s.step++;s.arrived=false;delete s.beaten;delete s.question;};
-  if(view==='journal'){page.title='前尘';say(...s.events.map(e=>'修仙历 '+e.year+' 年　'+e.text));add('继续主线',()=>{});return page;}
-  // Existing escort saves can also finish the conversation before starting the pharmacy job.
-  if(i===1 && s.village==='save' && !s.arrived && !s.passFarewell && !view){
-    page.title='过山口';page.location='青禾村 · 山口';
-    const talk=(name,line)=>say([name,line]);
-    const alive=g.memoryStore.getById(s.aheId)?.isAlive;
-    if(alive && !s.passReply){
-      page.headline='狼退进了山林。阿禾这才从石头后面出来。';
-      say('走到石亭，她才放开一直攥着你衣袖的手，把十五块灵石一块块数给你。');
-      talk('阿禾','谢谢您。刚才那狼一回头，我连往哪边跑都忘了。幸好您一直挡在我前头。');
-      talk('阿禾','刚才你喊我趴下，我听见了。可我腿软，蹲到一半就摔了。你看见没有？');
-      add('看见了。膝盖还疼吗？',()=>{s.passReply='knee';});
-      add('我也摔了一跤，你看见没有？',()=>{s.passReply='laugh';});
-      add('这十五块，真是你自己挣的？',()=>{s.passReply='wage';});
-      return page;
-    }
-    if(alive){
-      const replies={
-        knee:['看见了。膝盖还疼吗？','蹭掉点皮。我娘缝的这条裤子倒是结实。','她走了两步给你看。见你还盯着她的膝盖，她索性先迈过了路边那道沟。'],
-        laugh:['我也摔了一跤，你看见没有？','看见了！我还以为那是你们练剑的招式。','你把袖口翻给她看，上面还粘着泥。她终于笑出了声。'],
-        wage:['这十五块，真是你自己挣的？','嗯。挖一筐黄精才换一块。我数得慢，是舍不得。可你要是没来，我今天还在石头后头蹲着呢。','她把空钱袋仔细折好，收进了贴身的衣袋。']
-      };
-      const [q,answer,beat]=replies[s.passReply];
-      talk('你',q);talk('阿禾',answer);say(beat);
-      talk('阿禾','再往前我认得路了，您送到这儿就好。青石镇上，门口晒着两排竹筛的就是我们药铺。往后你来镇上吃面，可别去街口那家。');
-      talk('你','他家的面不好吃？');
-      talk('阿禾','好吃。可您在那儿吃饱了，我还拿什么请您？我得赶路啦。您回去也当心！');
-      add('跟阿禾道别',()=>{s.passFarewell=true;mandateRecord(g,'阿禾去了青石镇药铺。她说，下次到镇上，留着肚子去找她。');});
-      return page;
-    }
+  const p=g.player,s=p.mandate;
+  const page={title:s.scene?journeyScenes[s.scene][1]:'天命之外',lines:[],actions:[]};
+  const say=(...rows)=>page.lines.push(...rows);
+  const add=(label,run,note,boss)=>page.actions.push({label,run,note,boss});
+  if(view==='visit')return ahePage(g);
+  if(view==='journal'){
+    page.title='前尘';
+    say(...s.events.map(e=>'修仙历 '+e.year+' 年　'+e.text));
+    add('继续主线',()=>{});
+    return page;
   }
-  const gate=mandateGate(p),target=mandateTarget(p);
-  if(gate || target){page.headline=arcGoals[i];const last=s.events.at(-1);if(last)say(last.text);say(gate?'开启条件：'+gate+'。':'前往'+target.name+'（'+(target.x+1)+'，'+(target.y+1)+'），抵达后探索。');if(target)add('打开地图',()=> 'map');return page;}
-  const talk=(name,line)=>say([name,line]);
-  const question=(label,answer)=>add(label,()=>{s.question={label,answer};});
-  const recall=name=>{if(s.question){say(['你',s.question.label]);talk(name,s.question.answer);}};
-  const approaches={
-    0:['wolf','青山狼堵在山口','你叫阿禾趴到石头后面。她刚蹲下，草里那头狼便丢开骡尸，朝你压低了前腿。'],
-    1:['badger','石甲獾拱翻药田','葛叔在田边停下，用扁担指了指前头。你顺着看去，一头石甲獾正在刨土，脚边的参苗连根翻了出来。'],
-    2:['mine','矿头命人收走工账','你在矿棚外报了来意，只问哪天凿的排水沟。一个矿工刚翻开工账，矿头就夺去塞进木箱：“谁让你把私矿的账拿给外人看？”他抄起镐柄朝你砸来。'],
-    5:['wind','风魈堵住东坊城门','无相留在阵眼。你赶到东门时，风魈正扑向落在队尾的几户人家。']
-  };
-  if(view==='approach' && approaches[i] && !s.beaten){
-    const [art,title,detail]=approaches[i];page.illustration=art;page.headline=title;
-    if(i===0)talk('阿禾','谢谢您肯送我。我跟着您走。前面那块大石头后头，就是我看到狼的地方。');
-    if(i===2)say('葛叔把验货单揣好，领你沿排水沟往山脚走。矿棚里，一个账房正在给工人结钱。');
-    if(i===5)talk('无相','多谢。顺着城墙往东走，有车堵在门洞里。车后面就是还没撤出来的人。');
-    say(detail);
-    add('迎战'+arcBosses[i][0],()=>'arcBattle','斗法');return page;
-  }
-  const fight=label=>add(label,()=>approaches[i]?'approach':'arcBattle','斗法');
-  const ahe=g.memoryStore.getById(s.aheId);
-  if(i===0){
-    page.illustration='pass';page.location='青禾村 · 山口';page.headline='揭榜的人到了';
-    if(!s.question){
-      say('路边的姑娘正踮着脚往村里张望。看见你手里那张榜，她才敢迎上来。');
-      talk('阿禾','劳驾，是您揭的榜吗？我叫阿禾，那张是我贴的。您可算来了。');
-      talk('你','是我。榜上说送一程，你要往哪儿去？');
-      talk('阿禾','去青石镇。药铺掌柜答应收我做学徒，今天头一回报到。可山口趴着一头狼，我刚走近，它就把路中间那头死骡子拖进了草里。我没敢再往前。');
-      talk('阿禾','您肯陪我过山口吗？到了对面的大路，我自己就认得路了。榜上说好的十五块灵石我带着，平安过去就给您。');
-      question('过了山口，你一个人真能走？','能。对面有座石亭，我爹从前带我去镇上歇过脚。从亭子往东，沿着车辙一直走就是药铺。');
-      question('掌柜知道你被堵在这儿吗？','不知道。我怕他等到关门，以为我嫌学徒苦，改了主意。我在他铺子门口站了三回，才敢进去问他收不收人。');
+  if(!s.scene)return page;
+  const gate=mandateGate(p), site=mandateTarget(p);
+  const a=g.memoryStore.getById(s.aheId);
+  const wan=g.memoryStore.getById(s.wanId);
+  const talk=(speaker,text)=>say([speaker,text]);
+  const me=text=>talk('你',text);
+  const think=text=>say({thought:text});
+  const he=text=>talk('阿禾',text);
+  const lu=text=>talk('陆沉',text);
+  const jiang=text=>talk('姜晚宁',text);
+  const dragon=text=>talk('青蛟',text);
+  const master=text=>talk('无相',text);
+  const t=s.turn;
+  const start=t==='start';
+  const gold=value=>{p.inventory.lingshi+=value;};
+  function go(scene,record){
+    if(record)mandateRecord(g,record);
+    if(s.scene==='shop' && a?.isAlive)s.aheStage='visit';
+    if(scene==='herb'){
+      s.deathYear??=p.worldYear+Math.max(0,a?.lifeCurrent||0);
+      s.bloom=Math.max(p.worldYear,s.deathYear+51);
     }
-    else{recall('阿禾');fight('护她过山口');add('把榜还给她',()=>{s.village='leave';next('你退了榜，阿禾另找护送的人。');});add('夺走钱袋',()=>{p.inventory.lingshi+=15;p.infamy=(p.infamy||0)+15;s.village='rob';next('你抢了阿禾的十五块灵石。她记住了你的脸。');});}
-  }else if(i===1){
-    if(!s.beaten && !s.checkJob && ahe?.isAlive && s.village!=='rob')page.illustration='roots';
-    page.location=s.beaten?'青禾村 · 药田':'青石镇 · 药铺';
-    const speaker=ahe?.isAlive?'阿禾':'药铺掌柜';
-    const client=s.village==='rob'?'田契所验田人':speaker;
-    if(s.beaten){
-      if(s.checkJob!=='return'){
-        page.location='青禾村 · 西田';
-        say('石甲獾钻回山林。葛叔绕开被刨过的土，在老桑树旁挖了一株参，递刀给你。切面是白的。他从坡上另挖一株，同一把刀切下去，却渗出青汁。');
-        talk('葛叔','坡上我撒过碎灵石，井边这一畦没撒。两根都是你看着挖的。回去能不能请你替我说句话？我往镇上背的确实是鲜参。');
-        add('两根都带上。我跟你回去，当面说清楚。',()=>{s.checkJob='return';});
+    s.scene=scene;
+    s.step=journeyScenes[scene][0];
+    s.history=[];
+    s.turn='start';
+    s.arrived=!journeyScenes[scene][2];
+
+  }
+  function move(label,next,effect,note,boss,spoken=false){
+    add(label,()=>{
+      if(s.turn!==t || s.scene!==chapter)return;
+      s.history.push(...page.lines);
+      if(spoken)s.history.push(['你',label]);
+      s.turn=next;
+      if(effect)effect();
+    },note,boss);
+  }
+  const reply=(label,next,effect)=>move(label,next,effect,null,null,true);
+  const fight=(label,key,next,effect)=>move(label,next,effect,'斗法',key);
+  const travel=(label,scene,record)=>add(label,()=>go(scene,record));
+  function skipYears(years){
+    if(years<=0 || p.lifeCurrent<=years)return;
+    g.worldTick(years);
+  }
+  if(s.wedding && !s.atBed && !s.grieved && a?.isAlive===false && s.step<5){
+    page.title='迟到的家书';
+    page.previous=[];
+    say('青石镇送来一封家书。信封上那个「家」字写了两遍，底下那一遍，横竖都在抖。');
+    he('这阵子耳朵背了。你到家要是喊我没应，就自己开后门进来。床头的灯我给你留着。');
+    say('翻到背面，笔迹换了。是她徒弟写的报丧信，落款是修仙历'+s.deathYear+'年。');
+    think('我在想什么呢？看见这张纸的头一件事，居然是算我御剑回去要多久。');
+    say('你把信折好，又打开。来来回回，读的都是她写的那两行。');
+    add('收好阿禾的信',()=>{s.grieved=true;});
+    return page;
+  }
+  if(gate || site){
+    page.headline=mandatePurpose(g);
+    if(s.events.length)say(s.events.at(-1).text);
+    if(gate){
+      say('开启条件 · '+gate);
+      if(s.scene==='herb' && s.bloom>p.worldYear){
+        const gap=s.bloom-p.worldYear;
+        if(a?.isAlive && s.village==='save')say('阿禾如今'+a.age+'岁。若想再见她，可以先回青石镇。');
+        if(p.lifeCurrent>gap)add('等到花期',()=>{skipYears(gap);},'耗时 '+gap+' 年');
+      }
+    }
+    else{
+      say('前往'+site.name+'（'+(site.x+1)+'，'+(site.y+1)+'），抵达后点「探索」。');
+      add('打开地图',()=> 'map');
+    }
+    return page;
+  }
+  page.location=journeyPlace(s)?.name;
+  page.previous=s.history;
+  const art=key=>say({art:key});
+  const memory=(npc,text)=>g.rememberNpc(npc,text,'relationship');
+  const year=p.worldYear;
+  const together=s.love==='married';
+  const age=a?.age||18;
+  const missed=s.village!=='save';
+  const chapter=s.scene;
+  if(chapter==='pass'){
+    if(!a?.isAlive){
+      s.oldRoad=true;
+      say('你回来得太迟，山口的旧榜已经撤了。');
+      travel('去碧潭看陆沉的招募榜','pond','青石镇有位叫陆沉的阵师招人一同寻泉。');
+    }else if(start){
+      art('pass');
+      he('是您揭的榜吗？我叫阿禾。那张榜是我贴的。');
+      me('是我。你说有急事要过山，出了什么事？');
+      he('青石镇的药铺肯收我做学徒了。我得赶在掌柜今晚关门前去报到。');
+      he('可我刚上坡，就看见一头狼把拉车的骡子拖进了草里。车夫跑回来，胳膊上全是血。');
+      reply('车夫现在在哪儿？','ask');
+      reply('你要我送你到哪儿？','offer');
+    }else if(t==='ask'||t==='offer'){
+      if(t==='ask')he('村里人抬他去包扎了。他让我等明早的商队，可我怕掌柜今天就收了别人。');
+      he('您能护送我到山那边的石亭吗？过了亭子就是大路。十五块灵石我带来了，到了亭子我就付您。');
+      reply('这趟我接了。你跟在我身后。','wolf');
+      reply('这趟我接不了。你等商队吧。','leave',()=>{s.village='leave';});
+      move('夺走她的钱袋','rob',()=>{gold(15);p.infamy=(p.infamy||0)+15;s.village='rob';},'恶名 +15');
+    }else if(t==='wolf'){
+      he('谢谢您。我认得那头狼藏的地方，前头拐弯我指给您看。');
+      art('wolf');
+      he('就在那棵松树底下……它出来了！');
+      me('躲到石头后面去！');
+      fight('拦住狼王','wolf','paid',()=>{gold(15);s.village='save';memory(a,'你在山口挡住了狼王，把我送到了石亭。');});
+    }else if(t==='paid'){
+      say('狼王倒地。你陪阿禾走到石亭，她把十五块灵石交到你手里。');
+      he('刚才它绕过你往我这边扑，我腿都软了。谢谢您回头救我。');
+      reply('过了亭子，一个人走没问题吧？','bye');
+    }else if(t==='bye'){
+      he('没问题，顺着车辙走就到东街。我师傅的铺子收山里的药，您采了药就来卖，我给您做顿饭。');
+      me('那就说好了。快去吧，别让掌柜等急了。');
+      say('阿禾背起包袱跑上大路。石亭下，一个正在收阵旗的年轻人朝你招了招手。');
+      move('走过去看看','meet');
+    }else if(t==='leave'||t==='rob'){
+      he(t==='rob'?'把钱还给我！那是我娘把镯子当了才凑齐的！':'那我托车夫捎个口信。劳您白跑一趟了。');
+      say('你独自绕道下山，在石亭遇到一个收阵旗的年轻人。');
+      move('避开山口，走向石亭','meet');
+    }else if(t==='meet'){
+      say('亭里雾气很重。两辆药车一前一后，第三次从同一棵松树下经过。');
+      lu('道友，别再往前走了。你脚下那块白石头，就是阵界。');
+      me('这阵是你布的？怎么把自己人困进去了？');
+      lu('狼扑过来的时候，我把车藏进了阵里。原该和我一起撤阵的车夫，伤了条胳膊，让人抬走了。');
+      lu('在下陆沉。这趟护送费十块灵石，我分你五块。你站在外头帮我稳一会儿东边的阵旗，成吗？');
+      reply('你先把阵图给我看。我可不想进去陪他们绕圈子。','terms');
+      reply('阵里的事我不掺和。你另请人吧。','decline',()=>{s.cart='declined';});
+    }else if(t==='terms'){
+      say('陆沉在石上画出三处阵眼，把东边那面旗连同五块灵石推了过来。');
+      lu('你只管往旗里送灵力。我先撤西边。车一出来，你就松手。');
+      me('钱先给了，不怕我拿了就走？');
+      lu('那两车药要是误了时辰，我得照价赔。五块灵石，我赌得起。');
+      reply('好。等我把旗稳住，你再撤。','cart',()=>{gold(5);s.cart='paid';});
+    }else if(t==='decline'){
+      lu('也好。劳烦你沿路遇见车行的人，叫他们来一趟。我姓陆，在这儿等。');
+      travel('沿大路离开',missed?'pond':'shop',missed?'你没接陆沉的差事。后来青石镇贴出了招人勘泉的告示。':'阿禾已付清十五灵石。你没接石亭的差事，打算去东街卖药。');
+    }else{
+      say('车轮压过白石，雾散了。陆沉挨个掀开车帘，数过人头，才长出一口气。');
+      lu('谢了。车里还坐着我师父的遗孀，我一路上都没敢告诉她，咱们出不去。');
+      me('人都齐了。往后别把退路全押在车夫身上。');
+      lu('吃了这回亏，我哪儿还敢。往后你在青石镇接活，遇着拖欠工钱的，去车行找我。我认得几家东主。');
+      travel('收好工钱，与陆沉分别',missed?'pond':'shop',missed?'石亭撤阵，得五块灵石。后来青石镇贴出了招人勘泉的告示。':'石亭撤阵，得五块灵石。阿禾请你去东街药铺卖药，顺便吃顿饭。');
+    }
+  }else if(chapter==='shop'){
+    if(!a?.isAlive || age>=55){
+      say('东街药铺早已换了一批学徒。'+(a?.isAlive?'阿禾如今是掌柜了。':'掌柜告诉你，阿禾已经过世。'));
+      travel('去看陆沉的寻泉榜','pond','东街茶棚贴出了碧潭的招募榜。');
+    }else if(start){
+      say('东街老槐树的根拱裂了药铺门前右边第二级石阶。你抬脚时，阿禾赶紧扶住药篓。');
+      he('当心脚下！是你呀！山口一别，我还没来得及告诉你，我留在这家铺子里了。你带了什么来？');
+      me('这次捆的是山参。掌柜肯收吗？');
+      he('肯收。我去请师傅过过眼，你先坐。');
+      say('掌柜把参一支支称过，拨了十二块灵石。阿禾把钱往你这边一推，又按住了你的药篓。');
+      he('今儿不赶路吧？我还欠你一顿饭呢。');
+      reply('好。我去把院里的桌子擦了。','meal',()=>gold(12));
+      reply('今天得走了。药钱给我就好。','short',()=>gold(12));
+    }else if(t==='short'){
+      he('十二块，都在这儿了。下回再来吃饭吧。');
+      travel('收下药钱离开','pond','卖药得十二灵石。车行贴出了勘泉的告示。');
+    }else if(t==='meal'){
+      art('dinner');
+      he('来，趁热吃。师傅让我明天头一回独自收药，我有点怕看走眼。');
+      me('拿几根来。我遮住签子，你摸一遍试试。');
+      say('阿禾挑出一根切开。和她说的一样，里面已经空了。');
+      he('真让我摸出来了！明早我要去渡口验一车药。你要是顺路，能陪我去一趟吗？');
+      reply('行，明早我在桥头等你。','bridge');
+    }else if(t==='bridge'){
+      say('次日清晨，山洪冲断了桥。你赶到时，阿禾已经被水冲到了桥墩边。');
+      talk('渡工','我从下游撒网！你离她近，够得着她吗？');
+      move('下水拉她上岸','rescue',()=>{p.spirit=Math.floor(g.currentSpirit()/2);s.aheRescued=true;memory(a,'桥断那天，你把我从水里拉了上来。');},'耗当前一半灵力');
+      reply('劳你撒网，我在岸上接人！','net');
+    }else if(t==='rescue'||t==='net'){
+      if(t==='rescue')art('rescue');
+      say(t==='rescue'?'你攥住她的手，把她带到岸边。':'渡工兜住了她。你们合力把网拖上了岸。');
+      say('阿禾呛得直咳。等气喘匀了，她还攥着你的袖口。');
+      he(t==='rescue'?'我沉下去的时候，水都灌到耳朵里了。我以为我要死了……还好你没松手。':'多谢两位。等我缓口气，得去看看渡工大叔的手，方才那绳子勒得可狠了。');
+      he(t==='rescue'?'你手上怎么全是血？':'哎，你的手怎么也在流血？');
+      me('刚才蹭到了石头。你站得起来吗？');
+      he('能。你手摊开，我学过怎么包。疼就说，别跟我逞强。');
+      say('她撕下一截里袖，打了个歪结。拆了重系的时候，你才看见她的手抖得厉害。');
+      me('就这样吧。包得挺好。');
+      reply('好。咱们一起回铺子。','root');
+    }else if(t==='root'){
+      say('回到铺子，阿禾端来温水，替你洗净伤口里的沙子。');
+      he('我一直想问，你当初怎么知道自己能修仙的？');
+      me('测过灵根。你也想试试？');
+      he('想。我连测灵石都借来了，可我按了半天，一点光也没有。是不是用错了？');
+      reply('给我看看。先用我的灵力试一遍。','check',()=>{s.testedRoots=true;});
+    }else{
+      say('石头在你掌心亮起，换到阿禾手上，又暗了下去。');
+      me('石头是好的。阿禾，你没有灵根。');
+      he('……我还当攒够学费，就能跟你一块儿去修炼了。');
+      me('我还会来卖药。你肯教我挑参吗？');
+      he('肯。下回你再拿根空心的来，我可不给整根的钱了。');
+      say('往后你几次进镇，她都留你吃饭。一次药囊脱了线，阿禾把它留下，说替你补好。');
+      travel('与她约好下次再来','pond','阿禾没有灵根。你们约好再见。你在车行看到一张招募筑基修士的榜，酬劳里有一处洞府。');
+    }
+  }else if(chapter==='pond'){
+    if(start){
+      say('茶棚的桌上摆着两份契书。一份写洞府，一份写分红。署名处都按了车行的印。');
+      lu(s.cart==='paid'?'是你？石亭的事，我还欠你一声谢。坐，茶是刚沏的。':s.cart==='declined'?'石亭见过一面。这回阵图和价钱都摆在明处，坐下看看？':'在下陆沉。碧潭的榜是我挂的。契书尽管看，有疑虑就去车行验印。');
+      me('这一路的洞府都攥在几家大户手里，租十年就要我半副身家。你肯拿一处出来，又想让我替你做什么？');
+      lu('药商嫌进城缴的税重，愿意在这儿租铺子。可丹炉得用灵泉水。我要找个人护我下潭，摸清泉脉。');
+      reply('这么多药商，怎么没人派自家护卫下去？','risk');
+    }else if(t==='risk'){
+      lu('你瞧这两截旗杆。昨儿刚沉下去就给咬断了。几个东家都肯租铺，没一个肯折人手。');
+      me('我替你冒这个险，等我一走，你把泉眼卖给别人，我上哪儿讨账去？');
+      lu('契书由车行作保。我把运药的两辆车押在那儿了。上岸后你先挑，拿上游洞府，或是每年收六十块灵石的铺租。');
+      lu('你嫌两样都烫手，就拿一百二十块现钱。我只看水脉，谁都犯不着拼命。');
+      reply('退路呢？潭底出了事，谁来接我们？','rope');
+      reply('你留着那两辆车吧。这潭水，我不下。','plan',()=>{s.estate='skip';s.noDive=true;});
+    }else if(t==='rope'){
+      lu('这对挪移符你拿一张，我拿一张。捏碎哪一张，阵里的人都会被送回岸上。');
+      say('你放了一缕神识附在石子上，投入潭中。陆沉一催阵盘，石子落回你手里。');
+      reply('我守着你布阵。见到泉脉就走。','dive');
+    }else if(t==='dive'){
+      say('潭底露出两股泉眼。陆沉正要收旗，一条青蛟从蜕下的旧皮里暴起，缠住他的腰。');
+      lu('捏符！快！');
+      say('符光一闪，你落在岸上。陆沉半截身子还在水里，紧攥着阵旗，正被拖回去。');
+      fight('趁青蛟露头，出剑救人','pond','deal');
+    }else if(t==='deal'){
+      say('剑锋划过青蛟左眼。你趁它松口把陆沉拽上岸。他趴着呕了好一会儿，咳出来的水里有血。');
+      lu('我还以为你上了岸就……咳。多谢。我陆沉欠你一条命。');
+      me('省口气，把这根断骨接好。你都看清了吗？');
+      lu('嗯。北坡还有一眼活泉，不用再下潭了。照契书，你先挑。我拿剩下的。');
+      think('有了自己的洞府，我就能安心冲击金丹。可往后买丹药，也得有一笔稳当的进项。');
+      move('取北坡洞府','plan',()=>{s.estate='cave';},'碧潭闭关修为 +30%');
+      move('入股集市，按年分租','plan',()=>{s.estate='share';s.rentYear=year;},'每年 60 灵石');
+      move('拿现钱，不动潭边的泉','plan',()=>{s.estate='spare';gold(120);},'得 120 灵石');
+    }else{
+      if(s.estate==='skip'){
+        lu('也是。先在下游搭几间货栈，挣够了再请人。你要往雷泽去，倒有一份不必下水的差事。');
       }else{
-        page.location=s.village==='rob'?'青石镇 · 田契所':'青石镇 · 药铺';
-        say('你和葛叔沿原路回镇，把两截还沾着泥的参并排摆在桌上。');
-        talk('你','白的这根是我在西田第三畦亲手切的。刚出土就这样。葛叔没拿陈参充数。');
-        talk(client,'好，我照实记。葛叔，这一筐我不当陈货退你。劳烦二位在验货单上认个田号。说好的三十块灵石在这里，请点收。');
-        add('在验货单上签名，收下三十灵石',()=>{p.inventory.lingshi+=30;s.receipt=p.worldYear;if(s.village==='save'&&ahe?.isAlive)s.aheStage='dinner';next('你在验货单上写明年份、西田第三畦和埂边的双杈老桑，领了三十灵石。');});
+        me(({cave:'北坡归我。你把集市挪到山脚，别让人来扰我闭关。',share:'我要分租。亏了是你的，赚得再多，我也只拿六十。',spare:'我拿现钱。那条蛟在蜕皮，往后你们离它远些。'})[s.estate]);
+        lu(({cave:'钥匙给你。洞口再加一道隔音阵，算我这回的谢礼。',share:'成。往后就算有铺子空着，我也照数给你。',spare:'一百二十块，你点清。我把旗拔了，带商队去下游。'})[s.estate]);
       }
-      return page;
+      say('临走，陆沉把江口的悬赏榜抄了一份给你。散修无相将要渡劫，正四处收购能挡雷的鼋甲。');
+      const visit=a?.isAlive && s.aheRescued && !['married','friend','parted'].includes(s.love);
+      if(visit)say('商队带来阿禾的口信。「你前几回来卖药，落下的药囊我补好了。闭关前，来取一趟好吗？有件事我想当面跟你说。」');
+      if(visit)travel('去药铺赴约','farewell','陆沉安顿了商队。阿禾约你回铺子一趟。');
+      travel(visit?'托人取回药囊，先去修炼':'与陆沉分别','marsh','陆沉给你留了一张悬赏榜。无相要找能挡天雷的古鼋甲。');
     }
-    if(s.checkJob==='later'){
-      talk(client,'好，你先忙。我把这两截参收好，等你有空再来。');
-      add('现在有空了，再谈谈验货的事。',()=>{delete s.checkJob;});
-      return page;
-    }
-    if(s.checkJob==='accepted'){
-      page.location=s.village==='rob'?'青石镇 · 田契所':'青石镇 · 药铺';
-      talk(client,'那就有劳了。我来引见。这位是葛顺，西田是他种的，今天这筐参也是他一早背来的。葛叔，这位肯陪你走一趟，帮咱们把货验清楚。');
-      say('墙边的老人扶着扁担站起来。');
-      talk('葛叔','我给你领路。不过有件事得先说：昨晚我去赶田里的石甲獾，叫它咬了腿。今早出村时它还蹲在田埂上。到了那儿，先让我指给你看。');
-      add('葛叔带路。我们先到田边看看。',()=>{s.checkJob='field';});
-      return page;
-    }
-    if(s.checkJob==='field'){
-      page.location='青禾村 · 西田';page.illustration='badger';
-      say('你替葛叔拎着空筐，从镇西门出去，沿田渠走回青禾村。到了一棵分叉的老桑树下，他伸手把你拦住。');
-      talk('葛叔','别再往前。看那几棵翻了根的参苗，底下动的就是它。');
-      say('石甲獾从土里抬起头，横在通往药田的窄埂上。');
-      add('葛叔，你退到树后。我来赶它。',()=> 'arcBattle','斗法');
-      return page;
-    }
-    if(s.village==='save' && ahe?.isAlive && !s.beaten){
-      if(!s.shopGreeting){
-        talk('阿禾','是你啊！吃过没有？锅里正好有热汤。');
-        add('还没。上回说要请我吃面，还算数吗？',()=>{s.shopGreeting='meal';});
-        add('刚吃过。我看见外头的榜了，是你们铺里有事？',()=>{s.shopGreeting='work';});
-        return page;
-      }
-      if(s.shopGreeting==='meal' && !s.shopAsked){
-        talk('阿禾','当然算。坐里头那张桌子，别挨门，面端过去就凉了。');
-        say('她把面端来，自己又坐回门边，一根根翻看筐里的药参。');
-        add('你把这些参挑来挑去，是哪里不对？',()=>{s.shopAsked=true;});
-        return page;
-      }
-      talk('阿禾',s.shopGreeting==='work'?'是我们贴的。你进来看看这筐参。':'我想挑根好的出来，可切了三根，根根都一样。你看。');
-    }
-    if(!s.beaten && s.village==='rob'){
-      if(ahe?.isAlive)talk('阿禾','我认得你。上次在山口，你抢走了我攒的盘缠。药铺的差事我不敢托你。');
-      say('你照着榜上的落款去了镇里的田契所。送参的药农也在那里，正等着有人来验货。');page.location='青石镇 · 田契所';talk('田契所验田人','验田是我经手的事。你肯跟我到田里，当面挖一株验清楚，三十块灵石由我这边付。');
-    }
-    else if(!s.beaten){talk(speaker,'您摸摸这参，还带着湿泥呢。葛叔天不亮就从地里挖出来，背了一路。我当着他的面切开，一点灵气都没有。他还当我想压价。');talk('你','那就一起去田里挑。当面挖，当面切，哪边都做不了假。');talk(speaker,'我正愁没人肯跑这一趟。您若肯去，三十块灵石的验货钱，我给您留着。');}
-    add('我接。带我见见送参的人吧。',()=>{s.checkJob='accepted';});
-    add('这趟我现在走不开。',()=>{s.checkJob='later';});
-  }else if(i===2){
-    page.illustration='village';page.headline='青禾西田 · 两张单子指的是同一块地吗？';
-    const dated=s.receipt?'修仙历'+s.receipt+'年':'头一次验货那天';
-    if(s.beaten || s.fieldEvidence==='dated'){
-      if(!s.beaten)say('葛叔带你去村东找石匠。石匠听明白你们只想核对日子，从收据里翻出替矿上凿沟那张，递给你。');
-      say('你摊开两份凭据。验货单上已有西田坏参的记录。'+(s.beaten?'矿上工账第一页记的是后来才动土开沟。':'石匠收据写的是后来才替矿上凿出排水沟。'));
-      talk('葛叔','原来挖沟前，我这畦参就已经坏过了。那这些红泥到底碍不碍事？');
-      talk('你','这两张纸只能说明第一批坏参跟这条沟无关。今年的事还说不准。你当初埋了碎灵石的那畦，后来长得怎么样？');
-      talk('葛叔','那畦一直收得成。两边引的都是井水。走，我给你指指它们各从哪儿分水。');
-      add('跟葛叔去看两畦田的水源',()=>next('你核过两张凭据：先有坏参，后有矿沟。即使矿沟影响了今年的田，也解释不了第一批。两畦田同用井水，另补过灵气的那畦却能收成。'));
-    }else if(s.fieldEvidence==='mud'){
-      say('你从进水口往上走。红泥留在沟底，一直连到山脚。矿工正在那里淘矿砂，一盆红水顺着新凿的沟流进田渠。');
-      talk('葛叔','难怪我清了两回沟，泥还这么多。可我说不准，是先有这条沟，还是先坏的参。');
-      talk('你','泥是从这儿来的，我也看见了。可参为什么坏，还得先把日子对上。谁替他们凿的沟？');
-      talk('葛叔','村里的石匠。他结工钱要留收据。矿上也有一本工账。');
-      add('找石匠借开沟的收据',()=>{s.fieldEvidence='dated';});
-      fight('去矿上查开沟的工账');
-    }else if(s.fieldEvidence==='signed'){
-      say('隔壁的埂上只有矮柳。这条埂的老桑从根上分成两股，和单子上记的位置对得上。');talk('你','是西田第三畦。我当时就在这棵桑树底下切的，那根参刚出土就发白。怎么又来问我？');
-      talk('葛叔','佃田的人刚清过名册，把旧田号抄乱了。我得把这畦记准，免得补种的账算到隔壁家头上。有你这句话，我好跟人交代。');
-      say('你沿着第三畦走到进水口。沟里有水，田泥是湿的。竹筛上积了一层暗红色的细砂，你捻了一点，指腹发涩。');
-      add('沿沟往上走，看看红砂从哪里来',()=>{s.fieldEvidence='mud';});
+  }else if(chapter==='farewell'){
+    if(!a?.isAlive){
+      say('伙计把补好的药囊交还给你，告诉你阿禾已经走了。');
+      travel('收好药囊','marsh','你没能赶上阿禾的约。陆沉送来了雷泽的悬赏榜。');
+    }else if(start){
+      art(age>=55?'old':'parting');
+      he('药囊给你。我补的时候才发现，上回渡口替你包手的布条，你还留着。');
+      me('本来想等你教我打那个结。后来每次见你，都有别的事要说。');
+      he('那今天让我先说。我喜欢你。你要是也喜欢我，愿不愿意跟我成亲？');
+      reply('我也喜欢你。可往后的日子，你想过吗？','future');
+      reply('阿禾，我一直把你当朋友。','answer',()=>{s.love='friend';});
+    }else if(t==='future'){
+      if(age<55)art('confession');
+      me('我现在一次闭关要'+g.retreatYears()+'年。'+(g.retreatYears()<10?'往后可能一去就是几十年。':'')+'有一回我出关，也许就再也见不到你了。');
+      he('我想过。你走了我照常开铺子、带徒弟。我也会想你，也会怪你走得太久。');
+      he('可我今天还能坐这儿牵着你的手。我想跟你过能过的那些日子。你愿意吗？');
+      reply('我愿意。明天咱们一起去挑喜服。','answer',()=>{
+        s.love='married';s.aheMarriage=true;a.spouse='__player__';
+        p.bonds||=[];if(!p.bonds.includes(a.id))p.bonds.push(a.id);
+        a.changeRelation(p.id,100);memory(a,'我们在青石镇成了亲。');
+      });
+      reply('我喜欢你，可我怕有一天真让你等到死。咱们别成亲了。','answer',()=>{s.love='parted';});
+    }else if(t==='wedding'){
+      say('阿禾从针线筐里取出一把小铜钥匙，放进你手心。');
+      he('药铺后门的钥匙。你要是回来得晚，自己开门就好。');
+      me('我这药囊一天开八回。哪天掏药的时候顺手把钥匙带出来，掉在哪儿都不知道。');
+      he('给我，我有办法。');
+      say('她把药囊翻过来，在里子上缝了个小口袋，又从自己的喜服袖口拆下一颗红布扣，缝在袋口。');
+      he('扣上就掉不出来了。你自己试试。');
+      reply('还真丢不了。可我半夜回来，还是想敲两下门。','door');
+    }else if(t==='door'){
+      he('怎么，怕我换锁呀？');
+      me('我想听你在里面问一声，谁呀。以前我回住处，里头从来没人。');
+      say('阿禾把穿了一半的针线搁下，伸手捧住你的脸。');
+      he('那你就喊我。只要我醒着，多晚我都应你。');
+      add('把钥匙扣进药囊，和阿禾道别',()=>{
+        s.keyPocket=true;
+        memory(a,'成亲那晚，我拆了喜服上的红布扣，在你的药囊里缝了个装后门钥匙的小口袋。');
+        go('marsh','你和阿禾在青石镇成了亲。她把家里的钥匙交给了你。雷泽有人找你一道取甲。');
+      });
     }else{
-      say('葛叔把田册和一张旧验货单并排放在田埂上。单角是你的签名，旁边是你记的位置：「西田第三畦，埂边有株分叉的老桑」。');
-      talk('葛叔','这张是'+dated+'你跟我在田头挖参时签的。新册把三畦、四畦都抄成了三畦。我记得是在这条埂上挖的，可我一个佃户，不能替两家改账。劳你认一眼，当时你站在哪儿？');
-      add('顺着田埂走一遍，跟验货单上的田号核对',()=>{s.fieldEvidence='signed';});
-    }
-  }else if(i===3){
-    page.illustration='spring';page.headline='上下游各放一枚测灵石';
-    say('你顺着葛叔浇田的水沟走到坡下。沟在这里分成两股，一股进了田，一股向东流进山里。');
-    if(!s.firstStone){talk('葛叔','我每天把手伸进去试，冰凉冰凉的，跟从前一样。您要怎么试？');talk('你','这石头遇到灵气就会亮。您守井边这颗，我带另一颗去东边。您那颗要是暗了，喊我一声。');add('在井边布下第一枚',()=>{s.firstStone=true;});}
-    else {say('你沿沟走到分岔口，把另一枚测石沉进东支。井边传来葛叔的喊声。');talk('葛叔','我这颗暗下去了！你那边怎么样？');talk('你','我这颗反倒亮了。哎，绳子松了！您在井边等我，我顺着水去找。');add('沿东支追查亮光',()=>next('井边的测石暗了，东支那枚却亮起来。你顺着绳子去捞，水流已把测石冲进山壁上的石闸。'));}
-  }else if(i===4){
-    if(!s.beaten)page.illustration='gate';page.headline=s.beaten?'石像倒下，旧渠通向城里':'东支的测石被水卷进了旧闸';
-    if(!s.beaten)say('界桩上刻着警示：越桩即驱逐。石像转过身，挡住了通往东支的渠口。');
-    if(!s.beaten)fight('入渠取石 · 守闸傀儡');else {
-      say('你从栅条间捞回测石。闸壁上刻着「无昼城东墙引水渠」，检修簿挂在字底下。你翻到初七那页：东墙告急，开闸。签押的人叫无相。');
-      add('抄下签押，去东墙问无相',()=>next('初七，井边的石头暗了，东支的却亮了。闸上的簿子记着同日开闸，签押人是无昼城的无相。'));
-    }
-  }else if(i===5){
-    if(s.beaten){
-      page.headline='居民撤出了东门，无相终于能关闸了';
-      say('最后一辆车过了东门。你随守门人回到东墙，看着无相落下闸杆。');talk('无相','都出来了？那我就放心了。这是说好的护送钱。还有你要看的簿子，第一页记着动工的日子。');
-      say('你把验货单放在开工簿旁边。验货单上的年份，比开工簿第一页还早。');talk('你','初七开闸那回对得上。可我头一次来验参的时候，这渠还没挖。那回的灵气去了哪儿？');
-      if(!s.cityCompared)add('翻到验货单那一年，查当天的守阵记录',()=>{s.cityCompared=true;});
-      else {
-        talk('无相','你签验货单那天我当值。你看这两行：午时，北山有人渡劫；同刻，东墙阵灯尽暗。城里也丢了灵气。可那时连渠都没有，我也想知道灵气去了哪儿。');
-        talk('你','下回你守着关好的闸，我回青禾看井。闸没开，井还出事，我们就知道该查哪里了。');
-        add('收下护送的三百灵石，约好分头守井、守闸',()=>{p.inventory.lingshi+=300;next('初七确实开过闸。但头次验参那天，渠还没挖；北山有人渡劫，城里的阵灯也在那天熄过。一次巧合还不够。你和无相约在下次渡劫时分头验证。');});
+      if(together){
+        he('好。那明天你来接我，咱们去挑喜服。');
+        say('三天后，你和阿禾在药铺后院拜堂。夫妻对拜时，你们低头太急，额头撞在了一起。');
+        he('快让我看看，撞疼了没有？');
+        me('我没事。你先别揉，你眉心都红了。');
+        say('当晚，宾客散尽。阿禾还穿着红喜服，坐在床边替你收拾明日出门的行囊。');
+        he('咱们成亲了，有件东西我忘了给你。');
+        reply('什么东西？','wedding',()=>{s.wedding=true;memory(a,'我们在药铺后院拜堂，低头时撞了额头。');});
+      }else{
+        he(s.love==='friend'?'我明白了。药囊我搁在门口了。今晚你先回去吧，我想一个人待会儿。':'我也怕。可我都肯嫁给你了，你怎么就不肯问问我，愿不愿意等呢？');
+        if(s.love==='parted'){
+          think('我怕的是有朝一日我回来，敲这扇门，再也没人应我。可我把话说成了为她好。');
+          me('是我自己害怕。阿禾，对不起。');
+          say('你在门外站到灯灭，始终没敢再敲门。');
+        }
+        travel('带上药囊，独自离开','marsh','你与阿禾没有成亲。雷泽有人在找无相悬赏的鼋甲。');
       }
-    }else if(!s.cityAsked){
-      page.illustration='master';page.headline='水渠通到无昼城东墙。是谁开的闸？';
-      say('城墙下，一位老人按着嵌在石座上的阵盘。你翻开随身的记录，找到井边测石变暗的那一天。');
-      talk('你','劳驾，我从青禾村来。旧闸的簿子上，初七这页签的是无相。我想问问他，那天城里出了什么事？');
-      talk('无相','是我。我叫无相，守这面城墙。那天护城阵裂了，墙下还住着人。我只好借井里的灵气把阵撑住。');
-      add('问他什么时候能把井水还给村里',()=>{s.cityAsked=true;});
-    }else{
-      page.headline='最后几户人还堵在东门';
-      talk('无相','他们一出来，我就能撤阵关闸。可东门外有头风魈，我一松手，墙就得塌。劳烦你去接他们。');
-      talk('无相','我出三百灵石请你护他们过城门。等最后一户撤出来，我当面关闸，城里的阵簿也给你看。');
-      fight('好，我去接人。你守住这里。');
     }
-  }else if(i===6){
-    page.headline='天门将开，你守井，无相守闸';
-    say('临别时，无相把一枚传声石交给你，另一枚留在东墙。如今你已回到青禾井台。北山上雷云聚拢，掌心的石头响起两声。');talk('无相','听得见吗？东闸已经关严了。我就守在闸杆旁，你看看井里。');
-    if(!s.observation){add('先护药田',()=>{s.observation='田';s.ward=true;});add('留足灵力测完全程',()=>{s.observation='井';});}
-    else if(!s.beaten){page.illustration='thunder';say('北山第一道雷落下。井水映出一道举剑的人影，岸上却没人。雷光从井口窜出，照着水里的姿势劈向井边的测石。');fight('守住测点');}
-    else {say('雷云散开。你捡起传声石，朝它说话。');talk('你','天门合上的时候，井里的测石一下就暗了。你那边的闸动过吗？');talk('无相','我手还压在闸上，没动过。门一合，我这边也暗了。我替青禾守了这么久的闸，头一回知道，关着它也留不住这股灵气。');add('对照两地的测石',()=>next(s.ward?'药田保住了。渠门封着，井底依然失去灵气。':'两地测石同时熄灭，正是天门闭合的那一刻。'));}
-  }else if(i===7){
-    page.headline='轮到你走进那扇天门';say('上次天门闭合，井水便失了灵气。你想看看那股灵气去了哪里。可要是连自己是谁都忘了，到了门外怎么认得故乡？你选了一件只有自己记得的事，一遍遍回想。');
-    talk('你','等我过去了，想找回青禾这口井，该往哪儿找？');talk('无相','我没过去过，给不了你方向。你只管记住家里一件事。我替你守井。要真能把信送回来，还是老规矩，你敲三下。');
-    const memories=[s.receipt?'那株当面切开的坏参':'你留在井边的测石'];
-    if(s.aheRescued)memories.push('渡口那只攥住你的手');
-    if(s.aheMarriage)memories.push('与阿禾成亲的那天');
-    for(const memory of memories)add(memory,()=>{s.anchor=memory;next('你把「'+memory+'」留作辨认故土的印记。');});
+  }else if(chapter==='marsh'){
+    if(start){
+      say('雷泽外的茶寮里，几桌修士都盯着墙上的价目。整甲两千灵石，残甲八百。陆沉把你拉到僻静处。');
+      lu(s.noDive?'我在岸边找到了雷参，缺个人帮我看住退路。你先听听价。':'你也来了。我在东岸守了半个月，有块脱落的鼋甲，昨晚才露出水。');
+      me('无相要渡劫，自己来一趟就能拿走。怎么舍得出两千灵石？');
+      lu('法坛已经开了，他一走就得重布。比起那九座阵台，这两千算什么？');
+      lu('榜下还有一行小字。拿甲的人肯少领些灵石，就能进内阵观劫。');
+      think('我翻了那么多渡劫心得，最凶险的几道雷，写书的人自己都没挨过。亲眼看一次，值这个价。');
+      reply('你要分多少？古鼋要是追上来，你打算怎么脱身？','split');
+    }else if(t==='split'){
+      lu('东岸的雷参我已经采了，能卖六百。甲归你，药归我。空手回去，药钱就平分。');
+      lu('我在岸上埋了两重困阵，足够咱们撤。要是只想拿药钱，现在就能走。');
+      reply('我去引开它。头一道阵破了，你就回来。','nest');
+      reply('三百够我用一阵了。咱们卖药去。','offer',()=>{s.shell='none';s.avoidedNest=true;});
+    }else if(t==='nest'){
+      lu('行。它若追来，我就用阵把那片水隔开。');
+      art('nest');
+      say('你掠过水面，古鼋抬头吐出一道电光。陆沉的阵旗当场烧断了两根。');
+      fight('截住古鼋','turtle','eggs');
+    }else if(t==='eggs'){
+      say('你击碎它头顶的雷光，古鼋缩回岸边。陆沉踉跄着跨过烧焦的阵旗，忽然停住了。');
+      lu('等一下！甲底下有一窝卵。你看，雷一落，它就转身去挡。');
+      me('难怪它一直不肯追远。');
+      reply('留它护巢。把边上脱落的那块带走。','offer',()=>{s.shell='part';});
+      move('斩杀古鼋，取走整甲','offer',()=>{s.shell='full';},'失去鼋巢');
+      reply('别动它的巢。咱们带上岸边采的药就走。','offer',()=>{s.shell='none';});
+    }else if(t==='offer'){
+      lu(s.shell==='full'?'整甲归你。药材我拿去换阵旗。这一趟，咱们两清。':s.shell==='part'?'这块断甲够做护心镜了。我把剩下的药卖了，咱们江口见。':'成。药商给了六百灵石，你那三百我替你领了。无相前辈在江口招人观劫，咱们也去看看？');
+      say('你和陆沉赶到江口。无相正把阵外的石台一座座升起。');
+      if(s.shell==='none'){
+        master('你们是来观劫的？这些石台要刻隔雷阵，免得伤及观礼的人。懂阵法的留下，做完了各留一席。');
+        lu('前辈，我会刻阵。他能替我稳住石台。');
+        reply('我来托住台基。有劳前辈指点阵位。','lesson',()=>gold(300));
+      }else{
+        me('前辈，榜上要的雷鼋甲，请您过目。');
+        master(s.shell==='full'?'整甲，能护住全身。两千灵石，或是八百灵石加近处的一席，你选吧。':'甲虽小，正够护住心脉。给你八百灵石，或是三百灵石加近处的一席，如何？');
+        reply('我想近观天劫。请您给我留一席。','lesson',()=>{gold(s.shell==='full'?800:300);s.near=true;});
+        reply('我拿全赏。在远处观礼就好。','lesson',()=>gold(s.shell==='full'?2000:800));
+      }
+    }else{
+      master(s.shell==='none'?'阵刻得稳。石台归你们用。':'收好灵石。这枚符是观礼的凭证，开坛时它会发热。');
+      me('前辈，晚辈还有一事不明。以您的修为，怎么还要找一副不能灌注灵力的甲？');
+      master('上次我在江上试雷，指头还能动，本命剑却不听使唤了。用灵力催动的法宝也全都失了效。');
+      me('哪怕我昏过去，穿在身上的甲也能替我挨那一下。');
+      master('正是。记住，没到元婴，别靠近江口。隔雷阵挡不住余威。');
+      travel('辞别无相','siege','你与无相约好观劫。商路上的货栈已连成临渊城，去江口要从西门过。');
+    }
+  }else if(chapter==='siege'){
+    if(start){
+      art('rampart');
+      say('去江口的山道上，几百人挤在西门前。两座箭楼已经塌了。陆沉双手压在阵盘上，嘴角还在往外渗血。');
+      me('陆沉！你这阵已经裂到第三层了，怎么还不封门？');
+      lu('还有两队人。山坡上穿灰衣裳那个，跟我的车跑了四十年。他两个孙女都在门口等他。');
+      say('阵外一头魔猿举起石柱。你认出柱底那道铜纹，正是西门的阵脚。');
+      lu('你要去江口，从南边绕。这里怕是要守不住了。');
+      think(s.estate==='share'?'西街三十六间铺子，有我一份。若在这里破了城，别说收租，光是埋在底下的人……':s.estate==='cave'?'山口一破，兽群顺着灵脉就能摸到我的洞府。':'我御剑就能走。这一城的人，连退的路都挤满了。');
+      reply('我去接人。你能撑到什么时候？','rescueTeam');
+      reply('阵盘给我一半。你去接人，我守门。','defend',()=>{s.defend=true;});
+      reply('我不冒这个险。南边的路我替你传个信。','detour',()=>{s.detour=true;});
+    }else if(t==='rescueTeam'){
+      lu('半炷香。你只管把人送过来，我把压箱底的阵石全烧了，替你困住它的脚。');
+      reply('好。看见我的剑光，就把阵口移到西坡。','ape');
+    }else if(t==='defend'){
+      lu('阵盘你拿稳了。我走后，哪怕它只剩一根指头能动，你也得当心它砸门！');
+      move('接过阵盘，锁住西门','ape');
+    }else if(t==='detour'){
+      say('你沿南道发出数道传音。等援兵赶到，西门已经合上了。陆沉一身血坐在门槛上，脚下摆着几双认不出主人的鞋。');
+      lu('援兵保住了南门。谢了。西坡那两队人……只回来一队。');
+      me('魔猿呢？');
+      lu('追到猎营就停了。守西门的秦烈刚从那边回来，我也想问问，他们在山里到底干了什么。');
+      move('随他去猎营','cause');
+    }else if(t==='ape'){
+      say(s.defend?'陆沉卷起两队采药人冲进城门。魔猿抡起石柱，朝你镇守的阵眼砸下。':'两队人踩着剑光落进城内。魔猿挣断缚足的金索，一棍扫向你的腰。');
+      fight('挡住撼山魔猿','ape','cause');
+    }else if(t==='cause'){
+      if(!s.detour){
+        say('魔猿负伤退走。灰衣老人一瘸一拐地迎上来，两个小姑娘扑上去，差点把他撞倒。');
+        lu('刚才我手都在抖，还好有你。老许，带孩子回家，今天车行照样算你一天工钱。');
+        me('等等，猿群怎么全往山下的猎营跑了？');
+        lu('我派守西门的秦烈去查了。你看，他回来了。');
+      }
+      talk('秦烈','城主，先别让人靠近营地。我叫他们把笼子盖上了。');
+      talk('秦烈','这是从猎队营里解下来的锁链。笼里关了七头小猿，活着的还有四头。');
+      me('难怪它们守在猎营不走。是谁准猎队进山的？');
+      lu('我准他们开灵田，没准他们抓幼兽。可那片松林，的确是我让人砍的。');
+      reply('放了活着的小猿，给它们留条回山的路。','settled',()=>{s.mercy=true;});
+      reply('先把猿群逐出山谷，再撤守军。','settled');
+    }else{
+      talk('秦烈','我娘今天给我爹送饭，送去箭楼的。刚才在底下找着她了，手里还攥着饭篮子。');
+      lu('你爹呢？');
+      talk('秦烈','也没了。城主，我知道你想让我开笼。我现在看见那几只小的，就想一刀一个。');
+      me(s.mercy?'把钥匙给我。你去把爹娘接回来。':'你先回去。山口我来守，猿群退了再撤人。');
+      say(s.mercy?'你一开笼，母猿先去闻了闻死去的三只，才带着幼猿上山。':'陆沉调来守军把猿群逼回山里。活下来的四头幼猿被留在了营里。');
+      lu('我原想着多开几亩灵田，粮价能降一点。明天得挨家敲门，告诉他们，砍林子的令是我下的。');
+      say('江口传来三道钟声。无相的观礼台已经升出水面。');
+      travel('前往江口','watch',s.mercy?'幼猿回山，陆沉下令在松林禁猎。':'守军逐走了猿群。秦烈的父母死在了西门。');
+    }
+  }else if(chapter==='watch'){
+    if(start){
+      say('江口的飞升碑上，有人刻了一柄缺了半截剑穗的长剑。碑文记着长离真人在此飞升，距今已有三万年。');
+      master('人齐了。我封阵之后，谁也别往里走。哪怕我死在里面，也等劫云散尽再进来。');
+      me('前辈，您上次说的那一刻，可有应对的办法了？');
+      master('昨夜我把护心甲检查了七遍。今早出门，又回去摸了一遍。活到我这个岁数，临了还是怕死。');
+      master('我把试雷的手记留在碑后了。若我没过去，你们把它传下去，替我补上最后一页。');
+      reply('晚辈记住了。祝前辈飞升得道。','seventh');
+    }else if(t==='seventh'){
+      say('前五道雷落下，剑阵纹丝不动。'+({full:'第六道雷压弯剑阵，整副鼋甲仍护着无相。',part:'第六道雷震碎了无相胸前的残甲。',none:'第六道雷击穿了无相临时换上的金丝护衣。'})[s.shell]);
+      art('fall');
+      say('第七道雷还在云里，无相的本命剑已经坠进江中。雷落，台上只剩一片焦黑。');
+      lu('他方才还好好的，怎么连剑都拿不住了？');
+      reply(s.near?'我坐在前排，看见他是自己松的手。下去找剑。':'等云散了，下水看看那把剑。','blade',()=>{s.blade=true;});
+      reply('隔这么远，我也看不准。先替他收殓吧。','burial');
+    }else if(t==='blade'||t==='burial'){
+      if(s.blade){
+        say('劫云散尽。你从江底托起长剑，剑身完好，剑柄里却还有雷光往外跳。');
+        me('剑没断。留下的这缕神识，竟然还带着雷。');
+      }
+      lu('我找到了他的手记。最后一页写着，等成了仙，要回来看看江面上的灯会。');
+      say('陆沉把笔递给你。你在下方写了「第七雷」，写到剑落江中，墨在纸上洇成了一团。');
+      think('我一直以为，只要修到他那一步，早晚能成仙。可那一剑若是我的，我连自己是怎么死的都不知道。');
+      me('手记里有张护神丹方。我要用一缕分神试试，雷究竟是从哪儿钻进去的。');
+      lu('那你得先找紫心兰。我替你问问跑山的药客。');
+      if(s.blade)me('多谢。把他的剑也借给我吧。等有了结果，我来补完这页。');
+      else me('好。等查清楚了，我回来补完这一页。');
+      travel('收起丹方，回去修行','herb','无相死在第七雷下。你托陆沉留意炼护神丹的紫心兰。');
+    }
+  }else if(chapter==='herb'){
+    if(start){
+      art('orchid');
+      jiang('前辈，先别摘。花萼下还有一粒种子，再等一刻就熟了。一碰茎，种子就会落进瘴里。');
+      me('你在这里守了多久？');
+      jiang('十二年。晚辈姜晚宁，靠炼丹为生。我想把它种活，往后救治神魂受损的人，就不必等它下次开花了。');
+      reply('我只取花。你收种子，我替你隔开瘴气。','pick',()=>{s.herb='seed';});
+      reply('我有护神丹方。你来炼，丹成一人一半，如何？','pick',()=>{s.herb='recipe';});
+    }else if(t==='pick'){
+      jiang(s.herb==='seed'?'多谢前辈。等我收好种子，亲手把花剪给您。':'好。您先过目我的丹炉。药性相冲的料我都清过了，等种子一熟就能开炉。');
+      say('一粒褐色的种子滚进玉盒。谷底忽然响起铁索绷紧的声音。一个少年两手死死抠住崖沿，腰上钉着三枚倒钩。');
+      talk('水族少年','别拉了！我弟弟……他还在下面！');
+      jiang('他的手快松了！我去接他！');
+      say('她刚俯下身，第二根钩索便从雾里弹出来，直奔她的咽喉。');
+      move('出剑斩断两根钩索','poison',()=>{s.poison=Math.floor(p.hp/3);p.hp-=s.poison;},'救人');
+    }else if(t==='poison'){
+      say('姜晚宁抱着少年滚回崖边。你抬手召剑，剑却直直掉进了石缝。');
+      me('姜道友，劳你替我看一眼。我的剑……还在吗？');
+      jiang('在。你先看着我，能看清几根手指？');
+      me('两根。怎么连你的脸也看不清了……');
+      jiang('糟了，钩上淬了蚀魂毒！快收回神识。张嘴，别咬着舌头。');
+      move('收回神识，服下定魂丹','debt',()=>{p.hp=Math.min(p.hpMax,p.hp+(s.poison||0));memory(wan,'你出剑替我挡了第二根钩索。我把留着冲击化神的定魂丹给了你。');});
+    }else if(t==='debt'){
+      say('等你看清她的脸，才发现她还捏着你的脉，指甲都掐进了肉里。');
+      me('姜道友，我缓过来了。多谢你救我。');
+      jiang('刚才你眼睛睁着，喊了你好几声，你一点反应都没有。我真怕……');
+      say('她松开手，用衣袖擦了擦眼睛。');
+      jiang('那根钩子冲着我来的。要是你出了事，我守着那粒种子有什么用？');
+      reply('我隔着几丈远出的剑，毒怎么会伤到我？','venom');
+    }else if(t==='venom'){
+      jiang('你看，手上没伤，剑上却全是黑斑。毒是顺着你留在剑里的神识过来的。');
+      think('无相落剑之前，手指分明还能动。若天雷也能顺着神识进来，换了我，舍得松手吗？');
+      say('她把空瓶收回去。瓶上贴着一行小字，写的是她预备冲击化神的日子。');
+      me('你把自己破境用的丹药给我了？');
+      jiang('嗯。再攒一炉就是了。你活着，比我早几年破境要紧。');
+      reply('这么重的恩情，我不能让你一个人去攒。还缺哪味药？','invite');
+    }else if(t==='invite'){
+      jiang('还缺一味陈了三十年的槐花。青石镇东街有一罐。掌柜只肯拿它换灵药。');
+      me('拿我那份换。我跟你一道去。');
+      say('旁边的少年醒了。他摸了摸自己腰上包好的伤口，挣扎着往崖边爬。');
+      talk('水族少年','我弟弟呢？刚才他还抓着我……');
+      me('你别动。让我往下看看。');
+      move('放出神识，沿谷底搜寻','child');
+    }else{
+      say('谷底暗河通向碧潭。一艘猎船已经驶出几里，关在笼里的孩子还在拍打木栏。');
+      me('是个穿青布褂子，扎两条辫子的小孩吗？他还活着。');
+      talk('水族少年','是他！他怕水草缠头发，早上非要我给他扎起来……');
+      say('少年伏在地上磕了个头。姜晚宁赶紧把他扶了起来。');
+      talk('水族少年','谢谢两位救我。能不能再帮我一次？送我到碧潭浅滩就行，我得去找族里的人拦船。');
+      me('我送你。你看见抓你的人了吗？');
+      talk('水族少年','领头的腰牌上有个秦字。我哥几个都认得那条船，临渊城的。');
+      say(s.herb==='seed'?'姜晚宁把种子封好，剪下紫心兰交给你。':'姜晚宁用随身丹炉炼好护神丹，依约分给你一半。');
+      travel('御剑送他回浅滩，再去东街换药','return','你将少年送回了碧潭。姜晚宁把破境用的定魂丹给了你，东街药铺有她缺的药引。');
+    }
+  }else if(chapter==='return'){
+    if(start){
+      say('碧潭的水族听完少年的话，分头去拦猎船。你和姜晚宁赶到东街，药铺的门刚开。');
+      jiang('奇怪，这里从前是不是有棵槐树？树根拱起来，把右边第二级石阶都顶裂了。');
+      say('姜晚宁一进门就弯下腰，往柜台底下看了一眼。她愣了愣，自己也觉得奇怪。');
+      if(!missed || together)think('我在这条街上走过多少次，连我都快忘了那道裂缝。她怎么会知道？');
+      me('晚宁，你以前来过这家药铺？');
+      jiang('头一回来。可我刚才抬脚就往左让，还觉得柜台底下应该有个洞。');
+      reply('问问铺里的人吧。咱们还得买槐花。','tree');
+    }else if(t==='tree'){
+      talk('掌柜','你们打听的是旧铺子吧？翻修时挖过树根，裂的那级台阶我爹舍不得扔，拿去后院垫药缸了。');
+      me('劳烦您取那罐三十年的陈槐花。这株紫心兰'+(s.herb==='seed'?'的花':'炼的护神丹')+'，您肯换吗？');
+      talk('掌柜','肯，当然肯。罐子也一并带走，路上千万别受潮。');
+      jiang('我找这味药找了好几年了。谢谢你，今天总算能睡个踏实觉了。');
+      say('一枚传音蚌飞进药铺。蚌壳张开，你听见了刚才那个水族少年的声音。');
+      talk('水族少年','前辈，船躲进了城里的水寨。他们说有城主的令，谁去讨人就抓谁。族里要去决堤了，您快离开江边！');
+      think(s.estate==='share'?'堤一开，整个集市都在水底下。':'浅滩离青石镇只隔一堤水。这里的人连消息都还没听到。');
+      me('那孩子说领头的腰牌上有个秦字。临渊守将秦烈倒是姓秦，可光凭一块腰牌，还不能断定是他。');
+      reply('我去拦着水族。你认得钩上的毒，能查到出处吗？','riverPlan');
+    }else{
+      jiang('能。那是我给军医配的药，原本只让他们用来对付攻城的妖兽。每一瓶都有领药人的签印。');
+      jiang('我去找军医核对。你要是又碰上那种钩，别再拿本命剑硬接了。我手里真没第二颗丹了。');
+      me('记住了。你也小心。');
+      travel('前往碧潭','river','买到陈槐花。姜晚宁去查毒药的出处，你去碧潭查猎队。');
+    }
+  }else if(chapter==='river'){
+    if(start){
+      art('dragon');
+      say('浅滩上方的水墙已经高过堤坝。你用灵力托住堤脚，一条青蛟从浪里探出头来。');
+      if(s.noDive){
+        dragon('岸上来的是谁？敢拦我的水，就不怕先淹了自己？');
+        me('刚才送孩子回来的人是我。你若冲了堤，那孩子的弟弟也在水寨里。');
+      }else{
+        dragon('这只眼，拜你的剑所赐，一到阴天就疼。今天你倒敢来拦我。');
+        me('当年是我们惊了你。今日我来讨个人情，别拿岸上的人偿猎队的债。');
+      }
+      dragon(s.estate==='spare'?'你们撤了阵。旱年，是岸上的人挖渠引水救了我的幼族。我答应过他们，往后田里不会断水。':'我给两岸行雨，他们替水族守产卵的浅滩。这买卖做了许多年，直到城里来了猎队。');
+      reply('那个中钩的孩子是我送回来的。你可看清谁下的钩？','hunter');
+    }else if(t==='hunter'){
+      dragon('领头的就在水寨里。你替我把孩子带回来，我便退水。');
+      say('你隔水望去，秦烈正往笼里装水妖。姜晚宁的传音也到了。');
+      jiang('领药的是秦烈。我查了军医的副册，批给他的药只准用在袭城的妖兽身上。');
+      me('秦烈，陆沉给你的令里，哪一句准你下钩抓幼妖？');
+      talk('秦烈','上个月这片水里翻了两条渡船，捞起来十一具尸首。我把小的抓回来，大的才肯露面。');
+      me('你来看看堤外。它已经露面了。你打算让几万人给那十一人陪葬？');
+      talk('秦烈','我知道你想说什么。西门那天，我也盼着有人来救我爹娘。可到最后，连他们的脸都得靠衣裳认。');
+      reply('把笼子打开。你要拦，就拔刀。','challenge');
+      reply('随我去见陆沉。把军令和药册摆到一起，你自己解释。','court');
+      reply('我把人带出浅滩。只许你搜捕袭过城的水妖。','patrol');
+    }else if(t==='challenge'){
+      talk('秦烈','要我回去跟死者家属说，咱们又把它们放了？你先过我这一关！');
+      fight('破开猎网，制住秦烈','qin','release');
+    }else if(t==='promise'){
+      jiang('好。我先去备一盏命灯，等你到了，我把用法教给你。');
+      travel('收下洞口方位','dream','姜晚宁受梦境所扰，请你到照魂洞护法。');
+    }else if(t==='release'||t==='court'||t==='patrol'){
+      if(t==='court'){
+        say('你把秦烈和封着水笼的猎船一并挪到城楼下。陆沉逐页核对了军册。');
+        lu('令是我签的，没叫你碰幼妖。开笼。以后石碑以东归水族，谁都不许越界下网。');
+      }else if(t==='release'){
+        talk('秦烈','刀都断了，我还能拦你吗？你把它们放回去，下回守城你自己来。');
+        say('你打开水笼，幼妖游回浅滩。');
+      }else{
+        talk('秦烈','我按军册上的画像抓。只要你不拦，笼里这几只我放了。');
+        dragon('猎船从此能在我的水面上来去。往后若有人再挟私仇抓人，我就连船一起掀了。');
+      }
+      if(t==='court')say('秦烈交出钥匙。笼门一开，一个小小的身影扑进了水里。');
+      if(t==='patrol')say('秦烈照约打开了笼门。');
+      talk('水族少年','弟弟到了！娘，快过来！');
+      say('那两条辫子早散了。做哥哥的想给他重新扎，一双手怎么也扎不住。');
+      dragon('孩子我领回去了。你守了信，我也守信。这道堤，今日我替你加高三尺。');
+      say('此后你与姜晚宁常在雾谷试药。她替你守着识海，你用一缕分神试雷。');
+      jiang('你别又趁我回去看火，偷偷把雷引得重些。前回你疼得一夜没睡，还以为我不知道？');
+      me('那你也别每回来都说顺路。你那丹房离我这儿，来回得过两座山。');
+      say('她把药碗往你面前一搁，耳根红了。后来有一回出关，你在石桌上看见一束新开的紫心兰。傍晚，她传音请你过去看伤。');
+      move('收起兰花，赴姜晚宁的约','letter',()=>{s.hunt=t;});
+    }else{
+      jiang('陈槐花派上用场了。我服下定魂丹，过了化神这一关。可出关后，我连着两次开炉都伤了手。');
+      me('给我看看。你连蚀魂毒都能解，怎么会连着伤了两回？');
+      jiang('我又梦见青石镇那家老药铺了。昨天明明在炼丹，一低头，手里却像是拿着杆药秤。我伸手去挪秤砣，一把抓在炉火上。');
+      me('头一回去东街，你就知道旧铺哪一级台阶有裂缝。你梦里也走过那条街？');
+      jiang('走过。有一回还梦见自己老了，手抖得连药都称不准。可我醒过来，竟然还记得那张方子。');
+      me('你想知道这些事是不是真的发生过？');
+      jiang('嗯。我查过医书，有些人破境以后，会陆陆续续想起前世的事。');
+      jiang('照魂洞里有面镜子，能让人把前世的经历再看一遍。我想去试试。再这么下去，我连炉都不敢开。');
+      me('你替我守了那么多次识海，这回总该轮到我了。');
+      jiang('我等的就是你这句话。换个人，我真不敢把命灯交出去。');
+      reply('我来。进洞前先把叫醒你的法子告诉我。','promise');
+    }
+  }else if(chapter==='dream'){
+    if(start){
+      jiang('待会儿我把手贴上照魂镜，你就能看见我前世的模样。至于我那一生都经历过什么，只有我自己看得见。');
+      me('要是你被困在镜子里，我怎么救你出来？');
+      jiang('把这块铜盖扣上去。我用一缕神识试过，镜光一断，神识就回来了。');
+      jiang('我把神识寄在命灯里。火苗一转青，就说明我的魂魄快撑不住了，千万别等我开口。');
+      say('她刚点起命灯，镜座下一道黑影掠过，灯芯短了一截。');
+      reply('先别入镜。我把灯移开，看看它跟不跟。','beast');
+    }else if(t==='beast'){
+      say('你将命灯移到身后。一团狐影扑出镜座，几条长尾越过你的肩，直卷灯焰。');
+      jiang('噬魂兽！它吃的是寄在灯里的神识。你挡住它，我收灯！');
+      fight('斩断狐尾，护住命灯','soul','mirror');
+    }else if(t==='mirror'){
+      say('狐影散去。姜晚宁重新点起命灯。这回，火苗稳稳地亮着。');
+      jiang('我还以为，刚才那东西一死，梦里的声音就该消停了。可我一闭眼，又听见有人在药铺里叫我。');
+      me('现在还来得及回去。要不要再歇一会儿？');
+      jiang('我想弄清楚，那个在药铺里过日子的人到底是谁。你能坐近些吗？');
+      reply('我就在你身边。一不舒服，咱们就停。','glass');
+    }else if(t==='glass'){
+      art('mirror');
+      say('姜晚宁的指尖刚碰到镜面，倒影里的青衫就换成了浅蓝的衣裳。');
+      say('镜中女子梳着长辫，身后是青石镇旧药铺的一排药柜。');
+      if(s.village){
+        think(together?'那是阿禾，和我在青石镇拜过堂的妻子。难道晚宁的前世……':'我认得这张脸。是当年在青禾村等人护送她过山的阿禾。');
+      }else think('这就是晚宁的前世？那排药柜，和她梦里说的一样。');
+      jiang('我小时候住的院子……怎么一转眼，我连头发都白了？慢一点，头好疼……');
+      say('姜晚宁抱住头，命灯的火苗一下变青了。');
+      move('立刻盖住照魂镜，护住晚宁的心脉','past');
+    }else if(t==='past'){
+      say('镜光熄灭。姜晚宁倒在你怀里，干呕了几次。等她能坐稳，你才慢慢撤去护住她心脉的灵力。');
+      jiang('你看清镜子里的人了吗？');
+      me(s.village?'看清了。我认识她。晚宁，你刚才看到了什么？':'一位梳长辫的姑娘，身后就是那家药铺。你看见了什么？');
+      if(together){
+        jiang('我在一间挂着喜字的屋里，低头就能看见自己身上的红嫁衣。我好像刚跟人拜完堂，额头还疼着。');
+        jiang('跟我拜堂的人……怎么会是你？');
+        think('当年我和阿禾拜堂，低头时撞了额头。这事来喝过喜酒的人都知道。可等客人走了，屋里只剩我们两个。');
+        reply('别急，晚宁。你还记得客人走了以后，咱们做了什么吗？','needle');
+      }else if(s.love==='parted'||s.love==='friend'){
+        jiang('有人在门外。我想开门，又不愿意让那个人看见我哭。为什么我现在心口也这么疼？');
+        think('那扇门，那盏油灯。我还记得阿禾那天绞在一起的手指。');
+        reply('我以前让一个姑娘这么哭过。她叫阿禾。','recognize');
+      }else if(s.village==='rob'){
+        jiang('有个人夺了我的钱袋。我喊他还给我……那个人怎么长着你的脸？');
+        reply('是我抢的。那天在青禾村，你等人护送你过山。','recognize');
+      }else{
+        jiang(!s.village?'我在等天亮。好像有头狼，挡住了我下山的路。':missed?'有人把一张榜还给我了。我一个人在山口坐到了天亮。':s.aheRescued?'河水灌进来，我想喊，张不开嘴。有人把手递给我，手上全是血。':'我在亭子下数钱。十五块。怕数错，又数了一遍。');
+        reply(!s.village?'你后来听清他们喊你什么了吗？':'我认得镜里的人。你听过阿禾这个名字吗？','recognize');
+      }
+    }else if(t==='needle'){
+      jiang('我给了你一把铜钥匙，开药铺后门的。你怕拿药的时候把它弄丢，我就在你的药囊里缝了个小口袋。');
+      if(s.keyPocket)jiang('我还拆了嫁衣袖口的一颗红布扣……你把药囊翻过来，扣子缝在里面。');
+      think('这只药囊从阿禾去世起就收在我的储物袋里。我从没在晚宁面前拿出来过。');
+      move('取出旧药囊，翻开内衬','recognize',()=>{s.pouchOpened=true;});
+    }else if(t==='recognize'){
+      if(together){
+        if(!s.pouchOpened){
+          jiang('我还记得一件事。成亲那晚，我把开药铺后门的铜钥匙藏进了你的药囊。是我亲手缝的口袋。');
+          say('你取出旧药囊，翻开内衬。');
+        }
+        say(s.keyPocket?'内衬上，那颗红布扣已经褪成浅粉色。你解了两次才解开。小口袋里，果然躺着那把铜钥匙。':'内衬里缝着一个小口袋。你把钥匙倒进掌心。');
+        think('缝钥匙袋的事，只有我和阿禾知道。原来晚宁就是阿禾的转世。');
+        say('你把钥匙搁在她掌心。她的拇指在磨平的齿口上停了好一会儿。');
+        jiang(s.keyPocket?'我想起来了。那天你说，哪怕有了钥匙，回来也想敲门……':'这把钥匙我记得。咱们那天是在药铺后院拜的堂，对吗？');
+        reply(s.keyPocket?'嗯。我想听见屋里有人应我。':'嗯。那是我和阿禾成亲的那一晚。','truth');
+      }else{
+        if(s.village==='rob'){
+          jiang('我记得我娘手腕上有只镯子。后来怎么也找不到了。你先别碰我。');
+          think('我连那十五块灵石花在了哪儿都不记得了。她还记得那只镯子。');
+        }else{
+          jiang('阿禾……他们就是这么叫我的。怎么一听到这个名字，我就想哭？');
+          think(s.love==='parted'?'我以为这辈子再也没机会跟她说那声对不起了。':s.love==='friend'?'那晚她说想一个人静静，我就真走了。连句保重都没说。':s.village?'山口那个姑娘过完了一辈子。眼前这人，却好像才刚从山上下来。':'梦里叫她阿禾的人，是她从前的家人吗？');
+        }
+        if(s.village)me('我认得镜里那位姑娘。她叫阿禾。'+(missed?'我在青禾村的山口遇见过她。':'当初是我护送她过了山口。'));
+        me('那家药铺真的在青石镇开过。晚宁，你梦见的是你自己的前世。');
+        jiang('难怪我头一回走到那儿，脚就知道往哪儿落了。');
+        move('陪她坐下，等她缓过来','hold');
+      }
+    }else if(t==='truth'||t==='hold'||t==='name'){
+      if(together){
+        say('姜晚宁轻轻叫了你一声。你抬起头，她却过了一会儿才开口。');
+      }else say('姜晚宁在洞口坐下。等她再开口时，声音已经平稳了许多。');
+      jiang(!missed?'我都想起来了。'+(together||s.aheRescued?'你来药铺的那些日子，我记得。':'你护送我过山口的那天，我记得。')+'你不在的时候，我娘怎么老的，我怎么收了第一个徒弟……我也全记得。':'我都想起来了。从山口到药铺，再到我娘上了年纪、我收了第一个徒弟。阿禾那辈子过的日子，我全记得。');
+      me('晚宁，你还好吗？');
+      jiang('你再叫我一声。');
+      me('晚宁。');
+      say(together?'她应了一声，攥着钥匙的手才慢慢松开。':'她应了一声，慢慢松开了攥紧的手。');
+      jiang('刚才有那么一会儿，我觉得自己还躺在东街那张床上，这几百年的修行都是我做的一场梦。听见你叫我，我才踏实一点。');
+      say('她低头看着自己的手，指尖亮起一小簇丹火。');
+      if(s.testedRoots||s.aheRescued||together){
+        jiang('当年你告诉我，我没有灵根。其实你走以后，我不甘心，又拿着那块石头试了好久。');
+      }else{
+        jiang('做阿禾的时候，我也借过一块测灵石。师傅告诉我，没有灵根，再试多少次也一样。我不甘心，硬是试到了天黑。');
+      }
+      art('danfire');
+      jiang('如今我天天用这只手生火炼丹，竟然到今天才觉得……能修仙真好。');
+      me('在雾谷，你就是用这只手抓住我袖子的。');
+      if(!missed){
+        jiang('是啊。我还一本正经地告诉你，我叫姜晚宁。原来我跟你说初次见面的时候，已经是重逢了。');
+        say('她看了你一会儿。');
+        jiang('你说，要是当年揭榜的人不是你，几百年后，我们还会在那株兰花前遇见吗？');
+        me('我不知道。可我后来常去雾谷看你，那时候我还不知道你记得阿禾的事。晚宁，我去见的是你。');
+      }else if(s.village==='rob'){
+        jiang('嗯。我在雾谷救你的时候，还不知道上辈子抢走我钱袋的人也是你。现在这两件事，我都记得。');
+        me('谢谢你在雾谷救了我。山口那笔债，我也认。');
+      }else if(s.village==='leave'){
+        jiang('你当初把榜还给我，我以为咱们这辈子也就见那一面了。谁能想到，几百年后，会在那株兰花前重逢呢？');
+        me('我也没想到。可我后来去雾谷，是想见你，晚宁。');
+      }else{
+        jiang('当年在山口等到天亮，我也没遇见肯揭榜的人。后来真正遇见你，已经是我在雾谷守着紫心兰的时候了。');
+        me('我记得。那天你报上姓名，说你叫姜晚宁，我就这么认识了你。');
+      }
+      move('陪晚宁在洞口坐到天亮','leaveCave',()=>{
+        s.recalledLife=true;
+        memory(wan,'我想起了阿禾完整的一生。你轻轻叫了我一声晚宁。');
+      });
+    }else if(t==='leaveCave'){
+      jiang('我想自己去一趟东街看看。我记得从前的药铺，连后门朝哪边开都记得。');
+      reply('好。路上当心。想找人陪的时候，传信给我。','part');
+    }else if(t==='part'){
+      say('她先下了山。你回洞中收拾铜盖，看见镜背刻着一柄剑，剑穗缺了半截。江口的飞升碑上也有这样一把剑。你拓下剑纹，打算去比一比。');
+      if(together)think('刚才有好几次，我想问她阿禾最后那几天的事。可看着晚宁那么难受，我一句都没问出口。');
+      say('几天后，你收到姜晚宁的传音。');
+      jiang('东街的墙挪过了。我找了几天，终于找到从前那条后巷了。你能来陪我坐坐吗？');
+      travel('赴东街之约','porch','姜晚宁记起了前世。她独自回到青石镇，约你在药铺后门见。');
+    }
+  }else if(chapter==='porch'){
+    if(start){
+      say('东街的药铺换过几代主人，后巷的墙往里挪了一丈。姜晚宁站在对面人家的院门前，手里攥着一张旧地契。');
+      jiang('我来了好几趟，每次都走错。今天借到这张地契才知道，从前的门就在我脚下。');
+      if(together){
+        jiang('我记得阿禾站在门里等你回来的样子。今天我特意站到外头，想看看你当年回家走的那条路。');
+        me('就是从巷口拐进来。最后这几步，我都是踮着脚走的。');
+        jiang('没用。隔壁那条狗一听见你的脚步，能叫得整条街都听见。');
+        me('我还特意带过肉干。它吃完了接着叫。');
+        say('她笑出了声。你也跟着笑了。过了一会儿，她轻轻拉了一下你的衣袖。');
+        jiang('在洞里，你好几次想开口又没说。今天叫你来，是想告诉你，阿禾临走那天的事，你要是想听，我现在能讲了。');
+        reply(s.atBed?'晚宁，阿禾最后那几天，我坐在床头念账。她听见了吗？':'我那次没赶回来。阿禾最后……还在等我吗？','last');
+      }else if(s.village==='rob'){
+        jiang('那只镯子是娘当了给我凑路费的。我在药铺干了两年，才把它赎回来。');
+        me('那时候我只想着自己缺钱。欠你们的，我认。');
+        if(p.inventory.lingshi>=15)move('把当年的十五块灵石还给她','last',()=>{gold(-15);s.repaid=true;},'付 15 灵石');
+        reply('你生我的气，我没话好说。','last');
+      }else if(s.love==='parted'||s.love==='friend'){
+        jiang(s.love==='parted'?'那天你说，怕我等到死，你还没出关。后来你一直站在门外，我从窗纸上看得见。':'你说只把我当朋友。我哭了一夜，第二天抓药，连秤星都看不清。');
+        reply(s.love==='parted'?'我怕失去你，结果连能陪你的那些年也错过了。':'我那时以为，早点走，你就能少难过一会儿。','last');
+      }else{
+        jiang('有个小徒弟怕抓错药，一开抽屉就念药名。后来我老得下不了床，听见前边有人照样念，就觉得踏实。');
+        reply('你把铺子交给她了？','last');
+      }
+    }else if(t==='last'){
+      if(together && s.atBed){
+        jiang('听见了。有一笔账，你把二钱念成了二两。阿禾想纠正你，可她说不出话，只能捏捏你的手。');
+        me('我一直以为你疼。后来我整夜不敢睡，怕我一闭眼，你疼了也没人知道。');
+        jiang('后来你趴在床沿睡着了。她还摸了摸你的头发。我记得那种感觉，发梢扫在手心里，痒痒的。');
+        think('原来我睡着以后，她还醒过一回。');
+        reply('她走以后，我在床边又念了好几晚。原来竟是我念错了。','choice');
+      }else if(together){
+        jiang('嗯。阿禾让徒弟跑了七八趟。最后一趟，徒弟不肯再去，趴在床边哭。');
+        me('她在信里告诉我，你走了。我看了整整一天，还是不肯信。');
+        think('我在阿禾坟前说了那么多年的对不起。可眼前是晚宁，我不能求她替阿禾说一句没关系。');
+        reply('这些年我一直想，她最后会不会以为，我忘了回家的路。','choice');
+      }else{
+        jiang(s.village==='rob'?(s.repaid?'我收下。那两年的苦，我也不会替你忘了。':'当年我求你把钱还给我，你连头都没回。'):s.love==='parted'?'我怨了你好几年。可我也有自己的日子要过。后来铺子开到第三家，我娘逢人就夸。':s.love==='friend'?'我后来也喜欢过别人。你别露出那副样子，我又没为你哭一辈子。':'嗯。是阿禾手把手教出来的徒弟。后来东街闹疫病，她把半条街的孩子都救了回来。');
+        move('陪她走到巷口','choice');
+      }
+    }else if(t==='choice'){
+      if(together){
+        jiang(s.atBed?'那天她没觉得疼。听着你一笔一笔往下念，她心里很踏实。':'她让徒弟别闩后门，说你有钥匙。直到最后，她都信你会回来。');
+        say('你坐在槐树从前长过的地方，低下头。姜晚宁挨着你坐下，陪了你很久。');
+        me('谢谢你肯告诉我这些。晚宁，今天你想去哪里？');
+        jiang('我想去吃碗面。可走之前，我也有件事想问你。');
+        me('你问。');
+        jiang('要是咱们从没去过照魂洞，你从来不知道我的前世是阿禾……你还会喜欢我吗？');
+        reply('会。你第一次没来陪我试雷，我一下午往谷口看了十几回。那时我就知道了。','answer',()=>{s.now='love';});
+        reply('我现在还分不清。我不想拿一句好听的话哄你。','answer',()=>{s.now='wait';});
+      }else{
+        jiang('我还想把没做完的事做完。雾谷那批兰苗，该移栽了。');
+        reply('走吧。我去替你挡谷里的瘴气。','answer');
+      }
+    }else if(t==='answer'){
+      if(together){
+        jiang(s.now==='love'?'原来你也盼我来。那天我走到半路又回去了。我怕自己去得太勤，你嫌我烦。':'谢谢你肯说实话。我能等你想清楚。可你以后来找我，我希望是因为你想见我。');
+        me(s.now==='love'?'往后只管来。你要是忙着守炉，我就去找你。':'嗯。我记住了。');
+        jiang('走吧，我饿了。街口那家面馆，我昨晚吃过，笋干烧得特别好。');
+        say('姜晚宁带着你穿过两条新开的巷子。这次换你跟着她认路。');
+      }else say('那一季，你们把紫心兰移到背风的崖下。她拿第一炉丹，救了两个被钩索所伤的孩子。');
+      add('回洞府休整',()=>{
+        memory(wan,together?'在东街，我告诉你阿禾临终那天的事。后来我们一起吃了碗笋干面。':'我们一起回到东街，谈起阿禾在药铺过的那些年。');
+        go('war','后来陆沉传来急讯。青蛟要在临渊渡劫，江上已经封航。');
+      });
+    }
+  }else if(chapter==='war'){
+    if(start){
+      art('rampart');
+      say('两道阵墙合在江口，浊浪已经漫上码头。陆沉站在城头，一只手按着阵盘，一只手还在替小徒弟包扎。');
+      lu('上来之前，看见岸上的白线了吗？水再涨两尺，西街就得撤。');
+      me('我来的路上，连条渔船都没有。怎么把出海的路封了？');
+      lu('封的是蛟。它快化龙了，七条支流都在往它身上送灵气。它要是一翻身，堤下八十七个村子，撤得完吗？');
+      me('你想趁它还没渡劫，先下手？');
+      lu(s.hunt==='court'?'这些年它一直守约。我也知道杀了它亏心。可你看江心，劫云已经压到船桅了。':'我派人去找它，连上游都进不去。我不敢拿一城人的命去赌它肯听我的。');
+      think(s.estate==='share'?'我投钱的第一排铺子，如今有好几家已经传到孙辈了。':'从城头往下看，当年摆茶棚的那条街，如今站满了抱着孩子的人。');
+      say('一群小水妖逆流游过渡口。几条成年的水妖护在两旁，背上还驮着没孵化的卵。');
+      me('它们连卵都带上了，像是在搬家。');
+      reply('先别动阵。我问问青蛟，为什么要把幼崽往上游送。','parley');
+    }else if(t==='parley'){
+      say('你将一缕神识送入江底。青蛟的声音顺着水脉传来。');
+      dragon(s.hunt==='patrol'?'猎船一直在我的浅滩巡游。我若死在雷下，谁能护住那些孩子？我把他们送去了上游。':'我把幼族送到了劫云之外。你去上游看看，哪一个拿得动兵器？');
+      say('云里闪过一道白光。江面还没起浪，两岸的引水渠却一条接一条地冒出了电光。');
+      me('雷还没落，水渠里怎么就带了电？');
+      dragon('我靠神识调水行雨。七条支流都连着我，雷已经顺着我的神识追过来了。');
+      me('你能把神识收回来吗？');
+      dragon('收得慢了，雷就进村。一次全断，江口那座靠水脉撑着的大阵也会塌。');
+      me('江水到了海里就没了支渠。你能不能一边往海里走，一边把神识撤回来？');
+      dragon('我也想入海。可陆沉的阵横在入海口。他肯撤么？');
+      me('陆沉，青蛟肯到海上渡劫。撤掉入海口的阵，能让两岸少挨几道雷。');
+      lu('镇海阵靠水脉供灵，一撤阵，城就没了屏障。那七道支流里的雷，谁来接？');
+      dragon('我若能活着入海，就给你一片护心鳞。你们人族渡劫，用得上它。');
+      me('你能替我分去多少雷？');
+      dragon('前六道水脉我自己断。最后一道牵着阵眼，我一断，阵毁，城也毁。');
+      lu('杀了它，劫云就散。蛟骨你拿去炼甲，骂名我担。可若放它走，我得先把西城撤空。');
+      think('若能截住这道雷，我就能亲手试试无相没来得及走完的那一步。可阵灵一旦失控，我得连打两场。');
+      reply('陆沉，先撤人。我压住阵灵，再替两岸截下最后一道雷。','ward');
+      reply('来不及了。趁劫雷未落，咱们一起截杀它。','kill');
+      reply('等你撤完，它早死了。你再拦，我只好破阵。','duel');
+      reply('这雷我没把握接。你们各自保重。','away',()=>{s.war='away';});
+    }else if(t==='ward'){
+      lu('好。阵眼交你。你若撑不住就撤，我留一面挪移旗在你脚下。');
+      me('你当城主这么多年，还随身带着它？');
+      lu(s.noDive?'筑基那年我差点淹死在碧潭。自那以后，逢水必带。':'当初那张符只把你送回去了。这一回我试过，能带两个人。');
+      say('西街最后一艘渡船靠上高地。陆沉翻转阵盘，江口的阵灵察觉妖气，猛然卷向青蛟。');
+      fight('压制镇海阵灵','ward','bolt');
+    }else if(t==='bolt'){
+      dragon('阵开了！陆沉，带人退回城里。那道雷咬着我的气息下去了！');
+      say('江水卷起一道人形雷影，直扑两岸。');
+      fight('替两岸截下劫雷','bolt','after',()=>{s.war='peace';});
+    }else if(t==='kill'){
+      dragon('原来你也不肯让我走。那我只有从你这里过去了。');
+      fight('与陆沉合击青蛟','dragon','after',()=>{s.war='kill';});
+    }else if(t==='duel'){
+      lu(s.noDive?'你看见底下那艘船了吗？那些人连岸都没上，你就要放水？':'当年在碧潭，你肯回头救我。你再回头看看，那艘船上的人连岸都没上！');
+      me('我开一道口子，尽量把浪引开。');
+      lu('我不能拿他们的命给你试。得罪了。');
+      fight('击败陆沉，放青蛟入海','lu','after',()=>{s.war='dragon';});
+    }else if(t==='seek'){
+      jiang('我在石门外等你。里头的剑灵会侵入识海，我先把护神丹炼足。');
+      travel('约定大乘后入洞','sword',({kill:'青蛟身死，你留下一截蛟骨。',away:'青蛟陨落，西城尽毁。',peace:'你守住两岸，真龙赠鳞。',dragon:'真龙赠鳞，陆沉与你断交。'})[s.war]+'姜晚宁找到了长离洞天。');
+    }else if(t==='after'||t==='away'){
+      if(s.war==='kill'){
+        say('青蛟死在阵中。你收起一截蛟骨。此后江上无人行雨，陆沉又开了三条引水渠。');
+        lu('西门的守军撤了。我原以为这下能睡个好觉。昨夜头一场旱报送来，我在城楼坐到了天亮。');
+      }else if(s.war==='away'){
+        say('你离开后，镇海阵与劫云一同炸开。青蛟陨落，临渊西城尽毁。幸存的人迁往山脚，旧集市也停了业。');
+      }else{
+        say(s.war==='peace'?'劫雷在半空散尽。青蛟入海化龙。陆沉把镇海阵撤到了城墙之内。':'陆沉负伤撤阵。青蛟冲入大海，掀起的水浪淹了外城，陆沉从此没再给你写信。');
+        talk('真龙','这片鳞是我化龙时蜕下的。你日后若也要渡劫，记得把它贴身带着。');
+      }
+      if(s.war==='peace'){
+        lu('手伸出来。刚才你在江上那一晃，我差点就捏碎了挪移旗。');
+        me('别捏了，我这不是活着回来了吗？');
+        lu('让我看看！你这一手的血，回头叫姜丹师看见，我怎么跟她说？');
+      }
+      move('离开江岸，去见姜晚宁','reunion');
+    }else if(t==='reunion'){
+      say('姜晚宁在渡口等你。她一把拉过你的手腕，仔细探过两遍脉，才肯松手。');
+      if(s.war==='away'){
+        me('西城没了。我走的时候，那些人还在等船。');
+        jiang('我在下游搭了药棚。你要是还想救人，跟我去。那边缺能护住心脉的人。');
+      }else if(s.war==='dragon'){
+        me('我以为我能把浪挡住。陆沉叫我回头看的时候，我没回头。');
+        jiang('外城已经进水了。我去找人，你去把压在水下的屋梁抬起来。');
+      }else{
+        jiang('我在岸上听见有人喊，说江上那个修士掉下去了。你知不知道我下去找了几回？');
+        me('对不住。下回脱了险，我先给你传信。');
+        jiang('说好了。让我再看看你的手。');
+      }
+      move(s.war==='dragon'||s.war==='away'?'同她去下游救人':'留下来养伤','print');
+    }else if(t==='print'){
+      say('伤者陆续离开药棚。收拾药箱时，你翻出照魂镜背的拓片。');
+      me('我拿这张拓片跟江口的飞升碑比过了。两把剑连断掉的那半截剑穗都一样。照魂镜跟长离真人有什么关系？');
+      jiang('我找到了修建照魂洞时留下的碑记。照魂镜是长离留给剑灵的。镜后有扇石门，门内就是他闭关的洞天。');
+      me('他飞升时把本命剑留在人间了？');
+      jiang('嗯。碑记上说，长离渡劫的那天，守在洞口的弟子亲眼看见那柄剑从劫云里掉了下来。');
+      think('无相的剑也在第七雷前掉进了江里。两人都失了剑，偏偏只有长离活了下来。');
+      me('那柄剑若还在，剑灵也许记得当年发生了什么。咱们进得去吗？');
+      jiang('我试过。才推开一条门缝，剑气就把探路的化神傀儡削成了两半。等你我都能接下这一剑，再去，好吗？');
+      reply('好。等修到大乘，咱们一起进去。','seek');
+    }
+  }else if(chapter==='sword'){
+    if(start){
+      art('ruin');
+      jiang('我试过用分神探路。里面有上千道剑气，却只有一道神识。它们共用一个剑灵。');
+      me('你能分辨哪一把是本体吗？');
+      jiang('我把照魂镜从石门上取下来了。镜子能照出那道神识藏在哪一把剑里。你引它出剑，我来找。');
+      reply('好。你站在我身后，等它出剑。','fight');
+    }else if(t==='fight'){
+      talk('剑灵','把镜子放下！主人把它留下给我照看。你们若再往前一步，我便当你们是来夺镜的。');
+      me('我们来问长离真人飞升的事。');
+      talk('剑灵','前面进来的六个人也是这么说的。最后一个，差点抹掉我的神识。');
+      jiang('剑已经出鞘了！我来照散剑影，你压住本体，留它神识！');
+      fight('封住剑锋','sword','wait');
+    }else if(t==='wait'){
+      me('剑还给你。镜子也留在这里。我们只想知道，真人当年是怎么过第七雷的？');
+      talk('剑灵','第七雷刚碰到我，他就斩断了我们之间的神识。我跌回洞口，疼了整整三天。');
+      me('他把雷留在剑上，自己只挨了剩下的余雷？');
+      talk('剑灵','嗯。他在我身上留了一道取剑的印记，飞升后好回来找我。');
+      jiang('那你一直守着这扇门，是在等他来接你？');
+      talk('剑灵','他答应过我，在仙界安顿好了就回来接我。你们进来时，外头是哪一年了？');
+      reply('距他飞升，已经三万年了。','answer');
+    }else if(t==='answer'){
+      say('剑尖轻轻挑开墙边的青苔。石壁上刻满了年份，最后一行，恰好是第三万年。');
+      talk('剑灵','那我算得没错。我还当是这里头没日没夜，自己多算了几万年。');
+      me('你想出去看看吗？');
+      talk('剑灵','劳烦你，把石门开着吧。万一他回来，别让他以为我赌气走了。');
+      say('姜晚宁撤去镜光。长剑落在门槛上，剑尖晒着太阳，剑柄仍留在洞里。');
+      think('三万年。我要是让一个人等我，开口之前，真得先想想自己回不回得来。');
+      jiang('我翻遍了飞升碑，连一个回来过的人都没找到。要是过了天门就再也回不来，你还想去吗？');
+      reply('想。我修到今天，还是想亲自去看一眼。你呢？','vow');
+    }else if(t==='vow'){
+      jiang('想。我这些年收了几个没灵根的学徒。有个姑娘偷偷拿测灵石试了一夜。我教得了她炼药，可她问我怎么才能引气入体，我答不上来。');
+      jiang('我想去仙界看看。兴许有人知道，这条路怎么才能让她也走一走。');
+      say('出洞后，你们回到雾谷。初遇的崖壁上开满了紫心兰。');
+      if(s.village==='rob'){
+        jiang('我可以把命灯交给你，可一想起山口那个哭着追你的人，我没法跟你做夫妻。');
+      }else{
+        me('全是那一粒种子长出来的？');
+        jiang('嗯。头一回结籽，我连夜飞到你洞府前。你在闭关，我就在外头坐到天亮。');
+        me('石桌上那束花是你放的？');
+        jiang('是。你出关后还特意问我，紫心兰离了根，能不能入药。气得我三天没理你。');
+        me('我以为你是嫌我把花养死了。');
+        jiang('我那时候就喜欢你了，想送你一束花。可我没敢说。');
+        if(together){
+          me(s.now==='wait'?'在东街你问过我，倘若没照过镜子，我还会不会喜欢你。晚宁，我想清楚了。':'我还记得，在东街你问我，倘若咱俩没去照过镜子，我还会不会喜欢你。');
+          me('我想念的是跟我一起试雷、为了一株花守了十二年的姜晚宁。等不到你来的时候，我就想去找你。');
+          jiang('我也是。这些年我时常想起山口那张榜，可今天想问你的这件事，早在送花那天我就想问了。');
+        }
+        jiang(together?'在照魂洞，你叫我晚宁。那时候我满心都是两辈子的事，没顾上好好答你。今天我想亲口问你，你愿意和我结为道侣吗？':'我想跟你结为道侣。往后炼丹也好，闭关也好，等咱们忙完，都回同一个家。你愿意吗？');
+        reply('愿意。晚宁，这回咱们一起回家。','pair',()=>{
+          s.pair=true;wan.spouse='__player__';p.bonds||=[];if(!p.bonds.includes(wan.id))p.bonds.push(wan.id);
+          wan.changeRelation(p.id,100);memory(wan,'在雾谷，我把当年送花的心意告诉了你。我们结成了道侣。');
+        });
+      }
+      reply(s.village==='rob'?'我明白。往后你要渡劫，我来护法。':together?'晚宁，我喜欢你。可要再许下一辈子的承诺，我还做不到。':'晚宁，我珍惜你这个朋友，可我不能答应婚事。','pair',()=>{wan.changeRelation(p.id,60);memory(wan,'我们约好以挚友的身份相互护法。');});
+    }else{
+      if(s.pair){
+        say('她伸手把你拉近。'+(together?'你下意识护住了她的额头。':'她这回没等你开口，先抱住了你。'));
+        if(together)jiang('这回我慢一点。你也别撞上来。');
+        else jiang('以后我送的花，记得拿瓶子养起来。');
+      }else if(s.village!=='rob'){
+        jiang('我知道了。今晚让我自己待会儿吧。炉里的丹我会看着，明早你再来拿。');
+        say('第二天，姜晚宁把丹药分成两份，照旧把多出来的那一颗放进了你的瓶子。');
+      }else jiang('那就这么定了。我护你一程，你也护我一程。');
+      me('晚宁，渡劫之前，我还有两件事没做完。');
+      jiang('试雷，还有江口那本手记？');
+      me('嗯。我得试试，收回神识后，光凭这副肉身能扛到哪一步。');
+      jiang('我去培育护神丹的药材。等我们都进了渡劫期，回青石镇碰面。');
+      travel('各自备劫','home',s.pair?'你和姜晚宁结为道侣。':'你和姜晚宁约定以挚友的身份相互护法。');
+    }
+  }else if(chapter==='home'){
+    if(start){
+      say('江口。你把反复试雷的结果记在无相手记的最后一页，又刻了副本留在碑下。');
+      me('前辈，雷能沿着本命剑伤人。您当年松手是对的。晚宁试出了护心脉的药方，我也抄在后面了。');
+      say('回到东街，旧铺已经拆了。姜晚宁在原址种下一株槐树。');
+      if(s.war==='peace'||s.war==='kill'){
+        say('陆沉应邀来到树下，把一杆旧阵旗交还给你。');
+        lu('我来送你最后一程。城里那块最早的阵盘，我已经交给了接手的人。');
+        me(s.cart==='paid'?'石亭那趟，你才挣了五块灵石。到现在，还舍不得换面新旗？':'当年你在碧潭做买卖，算得那么精。怎么舍得退下来？');
+        lu(s.cart==='paid'?'这旗是我师父给的。你守住它那天，我师娘才坐着药车平安到家。':'人老了，总得给徒弟腾个位置。');
+        lu(s.war==='peace'?'你临走，我也没什么能送的。带上这面旗吧。哪怕用不上，往后看见它，别忘了有我这么个朋友。':'有人问我旧庙里那条龙去哪儿了。我一直没敢说。今天跟你提起它，倒像是终于能喘口气了。');
+      }else if(s.war==='dragon'){
+        say('临渊城送来一份禁渡告示，落款还是陆沉。你托人送去的请柬，原封不动地退了回来。');
+      }else say('山脚的新镇里还卖着陆沉当年画的阵旗。西门一战之后，再没人见过他。');
+      jiang('从前进铺子总得绕那级石阶。这回我往墙外挪了几尺，树再大也顶不到门口了。');
+      if(together && s.pair && s.keyPocket){
+        jiang('你要是比我先到仙界，会不会又一个人坐在屋里等我？');
+        me('我把灯点着。你回来记得喊我。');
+        jiang('好。这回换你应我了。');
+      }else if(together)jiang('从前我总怕等不到你出关。如今我也要去渡劫了。');
+      else if(s.love==='parted')jiang('上辈子你说咱们寿数差得太远。如今我也能陪你走到天门了。');
+      jiang('你拿飞剑试雷的事，后来怎么样了？');
+      me(s.blade?'我用无相的遗剑试了雷。':'我拿自己的飞剑试过了。');
+      me('我试了三次。手松开了，只要神识还连着剑，雷照样能伤到我。得像长离那样，趁剑替你接住第一下，立刻斩断神识。');
+      jiang('那无相呢？他当年也松了手。');
+      me(s.blade?'剑柄里还留着他的神识。那天他放开了剑，却没能及时断开神识。':'我没捞到他的剑，没法断定他当时有没有斩断神识。只知道就算断得及时，余雷也差点震碎我的心脉。');
+      jiang('上回你试雷，我替你诊脉时就发现心脉伤得最重。我把护神丹改了一味。第七雷前服下，能护住心脉。余下两雷还得靠自己。');
+      reply('把我们能用的护具也清点一下吧。','gear');
+    }else{
+      if(s.shell!=='full')say('你早些年回过一趟雷泽。当年的幼鼋已经长大，留下的蜕甲足够炼一副挡雷的护具。');
+      else me('我又去过雷泽。那窝卵没能孵出来，岸上只剩几块空壳。');
+      if(['dragon','peace'].includes(s.war))say('真龙的鳞片镶在护心镜上，能抵去一道雷。');
+      if(s.war==='kill')say('你用蛟骨炼成了一副护臂，能抵去一道雷。');
+      me('你打算在哪儿引雷？');
+      jiang('我守东峰，你守西峰。两座峰各有地脉，劫雷互不牵连。咱们都修到大圆满再引雷。');
+      add('选定双峰，各自修至圆满',()=>{
+        s.armor=Number(s.shell!=='full')+Number(s.war!=='away');
+        go('summit','姜晚宁备下护神丹。你备好'+s.armor+'件护具，约定在双峰渡劫。');
+      });
+    }
+  }else if(chapter==='summit'){
+    page.tribulation=true;
+    const wave=s.wave||1,spirit=g.currentSpirit();
+    const hit=Math.ceil(REALMS[7].hpMax*(.23+.032*wave));
+    const wound=Math.ceil(hit*.28);
+    const armor=s.armor-(s.usedArmor||0);
+    if(!s.wave){
+      jiang('东峰已经布好阵了。还记得长离的剑吗？第七雷前收回神识。我也会这么做。');
+      say('气血 '+p.hp+' / '+p.hpMax+'　灵力 '+spirit+'　护具 '+armor+' 件');
+      say('九雷之间无法调息。法坛破碎可休整重试，消耗的丹药不会返还。成功后结束本世。');
+      add('两峰同时引雷',()=>{s.wave=1;});
+    }else{
+      page.title='九重天劫 · 第'+wave+'道';
+      say('气血 '+p.hp+'　灵力 '+spirit+'　护具 '+armor+' 件');
+      if(wave===4)say('东峰升起一面丹火凝成的屏障。姜晚宁已经接下第三雷。');
+      if(wave===7)say('剑尖接住了第一道电光。你想起长离的做法，得趁这一刻收回附在剑上的神识。姜晚宁炼的护神丹已经含在口中。');
+      if(wave===8)say('东峰的丹火熄灭了。一息之后，姜晚宁重新御起长剑。她也过了第七雷。');
+      if(wave===9)say('两峰的劫云同时收紧。还剩最后一道雷。');
+      function strike(cost,damage,method){
+        if(wave===7)s.seventh=method;
+        p.spirit=spirit-cost;p.hp-=damage;
+        if(p.hp<=0){
+          p.hp=1;s.wave=0;s.usedArmor=0;
+          mandateRecord(g,'第'+wave+'雷击破法坛。两峰收阵，休整后可再试。');
+          return 'leave';
+        }
+        if(wave===9){
+          s.wave=0;
+          go('beyond','九雷已过，双峰上空同时出现接引之光。');
+        }else s.wave++;
+      }
+      if(wave===7){
+        add('收神，服下护神丹',()=>strike(0,Math.ceil(hit*.18),'medicine'),'损血 '+Math.ceil(hit*.18));
+        if(spirit>=9000)add('继续御剑，承受反噬',()=>strike(9000,hit,'sword'),'耗灵 9000 · 损血 '+hit);
+      }else{
+        add('肉身硬扛',()=>strike(0,hit),'损血 '+hit);
+        if(spirit>=3000)add('削雷',()=>strike(3000,wound),'耗灵 3000 · 损血 '+wound);
+        if(spirit>=8000)add('撑开灵盾',()=>strike(8000,0),'耗灵 8000');
+      }
+      if(armor>0)add(wave===7?'收神，以护具承雷':'以护具承雷',()=>{s.usedArmor=(s.usedArmor||0)+1;return strike(0,0,'armor');},'本轮护具 −1');
+      if(p.inventory.pills.dujiedan>0)add('渡劫丹抵雷',()=>{p.inventory.pills.dujiedan--;return strike(0,0,'pill');},'渡劫丹 −1');
+    }
+  }else if(chapter==='beyond'){
+    page.illustration='summit';
+    say('东峰和西峰同时亮了起来。云海下，临渊城的人纷纷抬起了头。');
+    jiang(s.pair?'我看见你了。往前走吧，这回我跟得上。':'西峰的云也散了。道友，咱们仙界再见。');
+    add('与姜晚宁一同飞升',()=>go('worlds'));
+  }else if(chapter==='worlds'){
+    page.illustration='wafer';
+    if(start){
+      say('WORLD_'+s.world+'　/　ASCENSION_SUCCESS × 2',
+          '本次飞升已结束。以下为天门外的运行记录。');
+      move('查看两名飞升者的去向','people');
+    }else if(t==='people'){
+      say('同一时刻，东峰与西峰各传回一份数据。',
+          '西峰　'+p.name+'　｜　东峰　姜晚宁',
+          '提取完成　·　两人跨过天门时，意识活动同时终止。',
+          '去向　·　仅保存渡劫成功的方法。');
+      move('查三万年前的飞升者长离','swordLog');
+    }else if(t==='swordLog'){
+      say('长离　·　第七道雷落下前，切断了与本命剑的联系。方法已保存。',
+          '长离的最后一个念头是，等在仙界安顿下来，就回去接他的剑。',
+          '此后再无记录。');
+      move('查看这些方法被送去了哪里','project');
+    }else if(t==='project'){
+      say('接收方　·　高维文明家园迁移计划',
+          '我们的家园正在崩溃。我们需要找到一套新的天地法则，能让族人离开这里后继续生存。',
+          '我们用代码创造了八百多万个世界，让它们各自演变。每一格都能重来。到今天，我们已经试过几亿种可能。',
+          '在第 '+s.world+' 号世界，生命脱离原有天地的那一刻，当地人称为「飞升」。');
+      move('查看这一次飞升用到了谁的办法','result');
+    }else{
+      say('本次采用　·　长离曾在第七雷前切断神识。姜晚宁改了丹方，让收回神识后失去保护的心脉也能撑过去。',
+          '东峰　·　姜晚宁收回神识，服下护神丹，渡过第七雷。',
+          '西峰　·　'+p.name+({pill:'用渡劫丹抵去第七雷。',armor:'收回神识，用护具抵去第七雷。',sword:'继续御剑，负伤后仍渡过了余下两雷。'}[s.seventh]||'也服下了护神丹。两峰的结果相同。'),
+          '下一步　·　把它和其他世界验证过的办法合在一起，改造选中的世界，直到我们的族人可以在那里生活。');
+      add('调出姜晚宁的两世记录',()=>{
+        s.outcome='你与姜晚宁'+(s.pair?'结为道侣':'结为挚友')+'，同渡九劫。两份飞升记录已被采纳。';
+        s.archive=s.events.slice();go('ending');
+      });
+    }
+  }else if(chapter==='ending'){
+    say('第 '+s.world+' 号世界　·　同一份生命数据',
+        '第一世　阿禾　·　凡人，无灵根。寿终。',
+        '前世记忆　·　姜晚宁在照魂洞恢复了阿禾一生的记忆。',
+        '第二世　姜晚宁　·　炼丹师。与'+p.name+'同日飞升。',
+        '最后一段记忆　·　东峰');
+    jiang(s.pair?'我看见你了。往前走吧，这回我跟得上。':'西峰的云也散了。道友，咱们仙界再见。');
+    say('飞升后的第一年，青石镇东街新栽的槐树开了花。');
   }
   return page;
 }
-function offerAhe(g){
-  const p=g.player,s=p.mandate;
-  if(s.aheId)return g.memoryStore.getById(s.aheId);
-  const n=g.generator.createRandomNPC(0);
-  Object.assign(n,{name:'阿禾',gender:'女',age:18,realmIndex:0,stageIndex:0,exp:0,
-    lifeMax:78,lifeCurrent:60,isPermanent:true,isChild:false,role:'ahe',sect:'凡人',appearance:{portrait:0}});
-  s.aheId=n.id;g.memoryStore.add(n);
-  n.mapX=MARKET_POSITIONS[0].x;n.mapY=MARKET_POSITIONS[0].y;
-  g.mapSystem.getCell(n.mapX,n.mapY).npcIds.push(n.id);
-  return n;
-}
 function aheVisit(g){
-  const p=g.player,s=p.mandate,n=g.memoryStore.getById(s?.aheId);
-  if(!n?.isAlive || g.currentTown()?.name!=='青石镇' || !s.aheStage)return;
-  if(s.aheStage==='flood' && p.worldYear>s.mealYear+1)s.aheStage='missed';
-  const go=(stage,text)=>{s.aheStage=stage;g.rememberNpc(n,text,'relationship');g.save();g.memoryStore.save();aheVisit(g);};
-  const scene=(key,text,actions)=>{
-    showJourneyChoices('阿禾 · 青石镇药铺',[text],actions);
-    if(!key)return;
-    const img=document.createElement('img');img.src='assets/qinghe-story-'+key+'.webp';img.alt='阿禾支线插图';img.className='story-illustration';
-    document.querySelector('#playerStatusBody .choice-dialog').prepend(img);
-  };
-  switch(s.aheStage){
-    case 'dinner':
-      scene('dinner',s.shopGreeting==='meal'?'阿禾把收货簿翻到明天那一页。「你今天是怎么看出那根参有毛病的？等我关了门，能陪我再挑几根吗？」':'阿禾把灶火拨旺了些。「忙到现在，你饿了吧？等我关了铺子，一起吃顿饭？」',[
-        ['等她收铺',()=>{s.mealYear=p.worldYear;go('return','那天验完药，你留下来陪我吃了顿饭。');}],['今天先走',()=>{}]]);break;
-    case 'return':
-      scene('dinner',(s.shopGreeting==='meal'?'阿禾落了门闩，把桌子擦干净。':'吃过面，阿禾把碗筷收走。')+'她从柜里拿出三根参，背过身去：「师傅明天让我一个人收货。你把这三根换个顺序，我试试能不能摸出来。」',[
-        ['留下陪她验参',()=>{s.mealYear=p.worldYear;go('appointment','你陪我练验药。我约你在渡口交完货后吃饭。');}]]);break;
-    case 'appointment':
-      scene(null,'阿禾蒙上眼摸了一遍，把那根发软的参放到一边。睁眼一看，挑对了。她松了口气：「明儿这批药归我押车。我在渡口卸完货，请你吃碗船面，行吗？」',[['约好在渡口见',()=>go('flood','我们约在渡口吃碗船面。')]]);break;
-    case 'flood':
-      scene(null,'第二天你按约到渡口吃饭，药车停在半截桥面上。车夫趴在岸边喊：「姑娘，把药篓松开！抓紧绳！」你往下一看，水已经漫到了阿禾的肩。',[
-        ['下水救她 · 耗一半当前灵力',()=>{p.spirit=Math.floor(g.currentSpirit()/2);s.aheRescued=true;s.rescueYear=p.worldYear;go('recover','桥塌时你下水拉住了我，我们一起回到了岸上。');}],['托渡工接应，自己离开',()=>go('missed','渡工把我救了起来。那顿饭没吃成。')]]);break;
-    case 'recover':
-      scene('rescue','你踩住石阶，把阿禾拉出急流。她咳了几声，忽然抓紧你的袖口：「你手在流血。」她扯下一截袖里，替你缠好才肯松手。',[
-        ['陪她回药铺',()=>go('supper','上岸后，你陪我一路走回了药铺。')]]);break;
-    case 'supper':
-      scene('dinner','阿禾把面放到你跟前，先拆开你手上的布，看伤口还渗不渗血。「昨儿说好了请你吃饭。面有点坨，将就一口。」你吃完了，她才端起自己的碗。',[['留下帮她收碗',()=>go('visits','我们终于吃上了渡口失约的那顿饭。')]]);break;
-    case 'visits':
-      scene('parting','她替你收好药包。「下回要闭关，提前跟我说一声，我想当面送你。」',[]);break;
-    case 'confess':
-      scene('confession','阿禾挨着你坐下来，握住你的手。「听说你明天要闭关。我怕等你回来，又没勇气说了。我喜欢你。你愿意跟我成亲吗？」',[
-        ['我也喜欢你。可你知道这次我要走多久吗？',()=>go('future','闭关前，我们坐下来谈起两个人的将来。')],
-        ['阿禾，我一直把你当朋友。',()=>go('friend','我说出了心意，你也坦白告诉了我。')]]);break;
-    case 'future':
-      scene('confession','「多久？」她问。你说：「我也不知道。要是几十年，等我出关，可能连你最后一面都见不上。」她的手松了一下。「那我问你一件眼下就能答的事。明早你走之前，还愿不愿意跟我做夫妻？」',[
-        ['我愿意娶你',()=>{n.spouse='__player__';(p.bonds||=[]);if(!p.bonds.includes(n.id))p.bonds.push(n.id);s.aheMarriage=true;go('married','我知道你这一去可能赶不回来，还是愿意嫁给你。');}],
-        ['喜欢你，但不能许婚',()=>go('parted','我们彼此喜欢，最终没有成亲。')],
-        ]);break;
-    default:
-      scene('dinner',({married:'阿禾把账册挪开，给你腾出平时坐的那把椅子。',parted:'阿禾给你倒了杯茶：「我明白了。往后你路过，还是可以来吃碗面。」',friend:'阿禾把手收回来。「我明白了。多谢你跟我说实话。」',missed:'阿禾已经回到药铺。那场洪水早已过去。'})[s.aheStage]||'铺子今天照常开门。',[]);
-  }
+  if(g.currentTown()?.name==='青石镇')openMandate('visit');
 }
+function ahePage(g){
+  const p=g.player,s=p.mandate,n=g.memoryStore.getById(s.aheId);
+  const page={title:'药铺后院',location:'青石镇',lines:[],actions:[]};
+  const he=line=>page.lines.push(['阿禾',line]);
+  const add=(label,run,note)=>page.actions.push({label,run,note});
+  if(!n?.isAlive){
+    if(s.atBed && s.wedding){
+      page.lines.push('到最后，阿禾已经说不动话了。你坐在床边念账，她忽然轻轻捏了你一下。');
+      page.lines.push(['你','阿禾，是哪儿疼？你再捏捏我，我就知道了。']);
+      page.lines.push('你握着她的手等到天亮。后院那口锅里的粥熬干了，她也没有再捏你。');
+      page.lines.push({thought:'我这双手，会引火，会御剑。握了她一夜，连她疼不疼都没问出来。'});
+    }
+    page.lines.push(s.atBed?'你陪阿禾走完了最后的日子。铺子交给了她的徒弟。':'药铺的徒弟告诉你，阿禾已经过世。');
+    return page;
+  }
+  page.illustration=n.age>=55?'old':'dinner';
+  if(s.visitEnd){
+    he('那就依我一件事。每天把铺子里的账念给我听，念慢些。我还能替徒弟挑挑错。');
+    add('陪她到最后',()=>{
+      if(p.lifeCurrent<=n.lifeCurrent)return 'leave';
+      s.atBed=true;
+      g.worldTick(n.lifeCurrent);
+      return 'visit';
+    },'共度 '+n.lifeCurrent+' 年');
+    add('我还有事要办，改日再回来看你。',()=>{s.visitEnd=false;return 'leave';});
+  }else{
+    he(n.age>=55?'我把柜台交给徒弟了。现在她收药，我只帮她看看拿不准的几味。':'这阵子生意好，刚忙完。过来坐，咱们一起吃饭。');
+    if(n.age>=55){
+      if(!s.extended && p.inventory.lingshi>=300)add('买下药商的延年参，给阿禾调养',()=>{
+        p.inventory.lingshi-=300;
+        n.lifeMax+=5;n.lifeCurrent+=5;s.extended=true;
+        if(s.bloom){s.deathYear+=5;s.bloom+=5;}
+        g.rememberNpc(n,'你替我买了延年参。','relationship');
+        return 'visit';
+      },'300 灵石 · 延寿5年');
+      if(s.extended)he('那支参我照方子吃了。今早自己走到渡口，回来连气都没喘。');
+      if(p.lifeCurrent>n.lifeCurrent)add('留下陪她安度晚年',()=>{s.visitEnd=true;return 'visit';});
+    }
+    add('陪她吃顿饭',()=>{
+      g.rememberNpc(n,'你回家陪我吃了顿饭。','relationship');
+      mandateRecord(g,'你回青石镇陪阿禾吃了顿饭。');
+      return 'leave';
+    });
+  }
+  return page;
+}
+
+
+// 已引雷的旧存档沿用原有结局和结算。
 function ascensionPage(g,view,page) {
   const p=g.player,s=p.mandate;
   const say=(...lines)=>page.lines.push(...lines);
@@ -14277,7 +15266,7 @@ function ascensionPage(g,view,page) {
 // Keep the visible transcript while the scene renders its next set of choices.
 let storyTurnTimer;
 const storyReaders=new WeakMap();
-function presentStoryTurn(key, draft, choice, keepHistory=true){
+function presentStoryTurn(key, draft, choice, keepHistory=true, restored=0){
   const owner=game.player;
   let reader=storyReaders.get(owner);
   if(!reader || reader.key!==key){
@@ -14293,7 +15282,12 @@ function presentStoryTurn(key, draft, choice, keepHistory=true){
   if(choice && reader.rows.length && ![...draft.children].some(row=>row.classList.contains('is-player') && row.textContent==='你'+choice)){
     const response=document.createDocumentFragment();appendStoryMessage(response,['player',choice,'你']);append(response.firstChild);
   }
-  const queue=[...draft.children].filter(row=>!reader.seen.has(signature(row)));
+  if(key.startsWith('journey:')){
+    reader.rows=[];reader.seen.clear();list.replaceChildren();
+    for(let i=0;i<restored && draft.firstChild;i++)append(draft.firstChild);
+    thread.scrollTop=thread.scrollHeight;
+  }
+  const queue=[...draft.children].filter(row=>key.startsWith('journey:')||!reader.seen.has(signature(row)));
   clearTimeout(storyTurnTimer);
   controls.replaceChildren();
   function advance(){
@@ -14318,10 +15312,14 @@ function openMandate(view='',choice='') {
   clearTimeout(storyTurnTimer);
   const p=game.player, s=p.mandate;
   if(!s || (game.inEncounter && !game.isDead) || (game.isDead && s.step!==11))return;
-  if(s.step===0 && !s.aheId){offerAhe(game);game.memoryStore.save();game.save();}
+  if(s.scene==='pass' && s.arrived && !s.aheId){offerAhe(game);game.save();}
+  if(s.scene && s.arrived && (s.wanId || s.scene==='herb')){
+    journeyParty(game);
+    if(!game.isDead)game.save();
+  }
   const dialog=document.getElementById('storyDialog');
   const page=mandatePage(game,view);
-  if(s.step>=8 && !mandateGate(p) && view!=='journal') ascensionPage(game,view,page);
+  if(!s.scene && s.step>=8 && !mandateGate(p) && view!=='journal') ascensionPage(game,view,page);
   const locked=s.wave>0 || s.step===9 || s.step===10;
   dialog.classList.toggle('mandate-reading',s.step<9);
   dialog.classList.toggle('network',s.step>=10);
@@ -14337,6 +15335,12 @@ function openMandate(view='',choice='') {
     formatStoryLine(entry,text);
     list.appendChild(entry);
   }
+  function showLine(line){
+    if(Array.isArray(line))appendStoryMessage(list,[line[0]==='你'?'player':'npc',line[1],line[0]]);
+    else if(line.thought)passage('story-thought',line.thought);
+    else if(line.art)sceneIllustration(line.art,page.title);
+    else passage('story-narration',line);
+  }
   if(page.context) passage('chapter-context',page.context);
   if(page.headline) passage('chapter-headline',page.headline);
   function sceneIllustration(key,description,source='assets/qinghe-story-'+key+'.webp'){
@@ -14350,7 +15354,10 @@ function openMandate(view='',choice='') {
   if(page.tribulation) sceneIllustration('lightning','紫色天雷击向修士的护体金光','assets/events/event-lightning-tribulation-v1.webp');
   if(view==='worlds') sceneIllustration('wafer','晶圆上的小世界沿着线路传输数据');
   if(page.illustration) sceneIllustration(page.illustration,page.headline||page.title);
+  const restoring=page.previous?.length>0;
+  if(restoring)page.previous.forEach(showLine);
   page.lines.forEach((line,index)=>{
+    if(s.scene && (page.previous || view==='visit')){showLine(line);return;}
     if(Array.isArray(line)){appendStoryMessage(list,[line[0]==='你'?'player':'npc',line[1],line[0]]);return;}
     if(page.clue && index===1) passage('chapter-clue',page.clue);
     if(!view.startsWith('journal') && line.includes('「') && /^(阿禾|一个独臂老人|守井老人把两张契|无相|「我救下妻子|井边挂满红灯)/.test(line)){
@@ -14378,7 +15385,7 @@ function openMandate(view='',choice='') {
   const controls=document.getElementById('storyOptions');
   controls.replaceChildren();
   controls.style.gridTemplateColumns=s.step<9 ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)';
-  if(!locked && s.step<9 && s.events.length && view!=='journal') page.actions.push({secondary:true,label:'回看前尘',run:()=> 'journal'});
+  if(!locked && s.step<9 && s.events.length && !view) page.actions.push({secondary:true,label:'回看前尘',run:()=> 'journal'});
   if(!locked) page.actions.push({secondary:s.step<9,label:s.step===11?(game.isDead?'结束回看':'结束本世'):'返回历练',run:()=> 'leave'});
   let previousGroup='';
   for(const action of page.actions){
@@ -14405,21 +15412,20 @@ function openMandate(view='',choice='') {
     }
     button.onclick=()=>{
       if(!dialog.open || !controls.contains(button) || game.player!==p)return;
-      const result=action.run();
-      if(result==='arcBattle'){
-        const step=s.step;
-        const [name,art,sprite]=arcBosses[step];
+      if(action.boss){
+        const [name,rank,sprite,face]=journeyEnemies[action.boss];
+        const turn=s.turn,scene=s.scene;
         dialog.close();
-        game.startCombat(name,Math.min(7,step),0,0,()=>{
-          if(s.step!==step || s.beaten)return;
-          if(step===0){
-            s.village='save';p.inventory.lingshi+=15;s.step=1;s.arrived=false;delete s.question;
-            mandateRecord(game,'阿禾把十五灵石数清。她到药铺学徒，你们在山口分开。');
-          }else s.beaten=true;
+        game.startCombat(name,rank,0,0,()=>{
+          if(game.player!==p || s.scene!==scene || s.turn!==turn)return;
+          action.run();
           game.showMainActions();game.updateHeader();game.mapSystem.save();game.save();openMandate();
-        },null,()=>game.showMainActions(),art,null,false,false,sprite);
+        },null,()=>game.showMainActions(),face==null?'monster':'combat',null,false,false,sprite);
+        if(face!=null)game.combatState.q('.foe img').src=typeof face==='string'?face:getNpcPortraitAsset('男',face);
         return;
       }
+      if(action.secondary && view==='visit')s.visitEnd=false;
+      const result=action.run();
       if(!game.isDead){game.mapSystem.save();game.updateHeader();game.save();}
       if(result==='map'){dialog.close();showMap(game.pendingMainStorySites());return;}
       if(result==='leave'){closeStoryDialog();return;}
@@ -14430,7 +15436,9 @@ function openMandate(view='',choice='') {
   if(!dialog.open)dialog.showModal();
   const reading=view!=='journal' && s.step<8 && !mandateGate(p) && !mandateTarget(p);
   const farewell=s.step===1 && page.title==='过山口';
-  if(reading || farewell)presentStoryTurn('mandate:'+s.step+':'+(farewell?'farewell':'scene'),list,choice);
+  if(s.scene && reading && view!=='visit'){
+    presentStoryTurn('journey:'+s.scene,list,'',true,restoring?s.history.length+(page.illustration?1:0):0);
+  }else if(!s.scene && (reading || farewell))presentStoryTurn('mandate:'+s.step+':'+(farewell?'farewell':'scene'),list,choice);
   else {document.getElementById('storyMessages').replaceChildren(list);document.getElementById('storyThread').scrollTop=0;}
 }
 
@@ -14545,6 +15553,20 @@ function appendStoryMessage(list, [kind, line, speaker]) {
       const known=game.memoryStore.getById(game.player.mandate?.marked);
       if(known && known.name===speaker) portrait.innerHTML=renderNpcPortrait(known);
       image.src = speaker==='阿禾' ? getNpcPortraitAsset('女',0) : speaker==='沈砚的妹妹' ? getNpcPortraitAsset('女',1) : getNpcPortraitAsset('男',speaker==='无相'?4:2);
+      const faces={'秦烈':3,'无相':4,'渡工':5,'掌柜':1,'水族少年':0};
+      if(speaker in faces)image.src=getNpcPortraitAsset('男',faces[speaker]);
+      const storyArt={'姜晚宁':'wan','青蛟':'dragon','真龙':'dragon'};
+      if(speaker==='陆沉'){
+        image.src='assets/npc-luchen.webp';image.className='lu-face';
+      }else if(storyArt[speaker]){
+        image.src='assets/qinghe-story-'+storyArt[speaker]+'.webp';
+        image.className=speaker==='姜晚宁'?'wan-face':'dragon-face';
+      }else if(speaker==='剑灵'){
+        image.src='assets/duel-boss-sword.webp';image.className='sword-face';
+      }else if(speaker==='阿禾' && game.player.mandate?.scene &&
+         game.memoryStore.getById(game.player.mandate.aheId)?.age>=55){
+        image.src='assets/qinghe-story-old.webp';image.className='old-face';
+      }
       if(!portrait.firstChild) portrait.appendChild(image);
     }
     const speech = document.createElement('div');
@@ -15377,6 +16399,27 @@ function renderRelationshipActions(el,npc) {
   const isBlood = isPlayerBloodRelative(npc);
   let btns = '';
   if(npc.errand){el.textContent=game.jobReport(npc);return;}
+  if(isJourneyActor(npc) && [game.player.mandate?.aheId,game.player.mandate?.wanId].includes(npc.id)){
+    const visit=npc.role==='ahe' && game.player.mandate.aheStage;
+    const button=document.createElement('button');
+    button.className='btn btn-sm';
+    button.textContent=visit?'去药铺探望':'查看当前剧情';
+    button.onclick=()=>{
+      closeMemory();closePlayerStatus();
+      if(!visit)openMandate();
+      else if(game.currentTown()?.name==='青石镇')aheVisit(game);
+      else showMap([MARKET_POSITIONS[0]]);
+    };
+    el.replaceChildren(button);
+    if(rel>=30){
+      const gift=document.createElement('button');
+      gift.className='btn btn-sm';
+      gift.textContent='赠礼';
+      gift.onclick=()=>npcAction(npcId,'sendGift');
+      el.append(gift);
+    }
+    return;
+  }
   const xzCount = game.player.inventory.xunzongfu || 0;
   if (isPlayerCloseFamily(npc)) btns += `<button class="btn btn-sm" onclick="npcAction('${npcId}','familyLocate')">同命玉定位</button>`;
   else btns += `<button class="btn btn-sm" onclick="npcAction('${npcId}','locate')"${xzCount <= 0 ? ' disabled' : ''}>寻踪(${xzCount})</button>`;
@@ -15501,7 +16544,7 @@ function npcAction(npcId, action) {
     ];
     game.log(randPick(REMOTE_DUAL), 'pink');
     game.log(`修为+${expGain}，气血+${hpGain}，寿元+${lifeGain}。`, 'pink');
-    if (npc.role!=='ahe' && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
+    if (!['ahe','wanning'].includes(npc.role) && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
       const npcExp = Math.floor(expGain * 0.6);
       npc.exp = Math.min((npc.exp || 0) + npcExp, REALMS[npc.realmIndex].expPerStage);
       if (canBreakthrough(npc) && Math.random() < REALMS[npc.realmIndex].breakChance) {
