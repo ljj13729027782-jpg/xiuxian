@@ -1,5 +1,8 @@
 const cachePrefix = 'xiuxian-web-';
-const cacheName = cachePrefix + '57';
+const cacheName = cachePrefix + '58';
+// Keep unchanged artwork across shell releases. Bump together with the
+// page's imageCacheName when replacing image bytes under an existing URL.
+const imageCacheName = cachePrefix + '57';
 const scope = new URL(self.registration.scope);
 const home = new URL('./index.html', scope).href;
 const shell = [
@@ -18,7 +21,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith(cachePrefix) && key !== cacheName)
+    await Promise.all(keys.filter(key => key.startsWith(cachePrefix) && key !== cacheName && key !== imageCacheName)
       .map(key => caches.delete(key)));
     await self.clients.claim();
   })());
@@ -34,7 +37,7 @@ self.addEventListener('fetch', event => {
   if (!isGamePage && !/^(assets|qadc-motion-fx)\//.test(relativePath)) return;
 
   event.respondWith((async () => {
-    const cache = await caches.open(cacheName);
+    const cache = await caches.open(relativePath.startsWith('assets/') ? imageCacheName : cacheName);
     const retry = !isGamePage && url.searchParams.has('retry');
     if (retry) url.searchParams.delete('retry');
     const key = isGamePage ? home : url.href;

@@ -8,13 +8,11 @@
 <link rel="apple-touch-icon" href="./assets/qi-orbit.png">
 <meta name="theme-color" content="#101b1a">
 <script>
-window.addEventListener('load', () => {
-  if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
+if (window.isSecureContext && location.protocol !== 'file:' && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(error => {
       console.warn('离线缓存未能启用', error);
     });
-  }
-});
+}
 </script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -4439,7 +4437,8 @@ body::before {
 }
 #gameScreen > .journal-panel > .world-year-bar {
   --home-gold:#f7e1a5;
-  display:flex; justify-content:flex-start; gap:5px; margin:0; padding:5px 69px 0 5px;
+  display:grid; grid-template-columns:max-content minmax(0,1fr) max-content;
+  align-items:center; justify-items:start; column-gap:clamp(8px,2.5cqw,12px); margin:0; padding:5px 10px 0 5px;
   flex-basis:var(--journal-heading-height); height:var(--journal-heading-height);
   min-height:var(--journal-heading-height);
   color:var(--home-gold); border:0; box-shadow:none;
@@ -4453,14 +4452,15 @@ body::before {
 }
 #gameScreen .world-year-bar .journey-heading { gap:5px; }
 #gameScreen .world-year-bar .journey-heading::before {
-  content:""; flex:0 0 clamp(21px,8cqw,38px); aspect-ratio:100/77;
+  content:""; width:clamp(21px,8cqw,38px); flex:none; aspect-ratio:100/77;
   background:url('assets/ui-home-jade-icon-journal.webp') center/contain no-repeat;
 }
-#gameScreen .world-year-bar .world-year-label::before {
-  content:"·"; margin-right:5px;
+#gameScreen .world-year-bar .world-year-label {
+  display:block; color:#e0d5ad; font-size:clamp(11px,3.25cqw,15px); font-weight:500;
 }
+#worldYear { margin-inline:.25em; font-variant-numeric:tabular-nums; }
 #gameScreen > .journal-panel > .world-year-bar .task-entry {
-  inset-block:calc(50% + 2px) auto; transform:translateY(-50%); height:clamp(20px,5.65cqw,27px); inset-inline-end:10px;
+  position:static; transform:none; height:clamp(20px,5.65cqw,27px); justify-self:end;
   padding:0 8px; color:#242516; background:linear-gradient(#fff2b9,#d9b563);
   border:1px solid #b48d43; border-radius:0; box-shadow:none;
   clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%);
@@ -7051,11 +7051,15 @@ class Game {
     panel.dataset.scene = sceneKey;
     panel.dataset.action = type;
     panel.dataset.period = scenePeriod;
-    panel.dataset.sceneAsset = ACTIVITY_SCENES[sceneKey][scenePeriod];
+    const sceneAsset=ACTIVITY_SCENES[sceneKey][scenePeriod];
+    const changed=panel.dataset.sceneAsset!==sceneAsset;
+    panel.dataset.sceneAsset=sceneAsset;
     if (this === game) { loadActivityBackdrop(); renderSceneLife(this,cell); }
     else panel.style.setProperty('--activity-scene-bg', `url('${panel.dataset.sceneAsset}')`);
-    panel.classList.remove('activity-enter');
-    requestAnimationFrame(() => panel.classList.add('activity-enter'));
+    if(changed){
+      panel.classList.remove('activity-enter');
+      requestAnimationFrame(() => panel.classList.add('activity-enter'));
+    }
   }
 
   init(name, origin) {
@@ -15266,6 +15270,14 @@ function ascensionPage(g,view,page) {
 // Keep the visible transcript while the scene renders its next set of choices.
 let storyTurnTimer;
 const storyReaders=new WeakMap();
+function scrollToLatestStory() {
+  const thread=document.getElementById('storyThread');
+  thread.scrollTop=thread.scrollHeight;
+}
+function revealStoryArt(row) {
+  const image=row.querySelector('img[data-story-art]:not([src])');
+  if(image)image.src=image.dataset.storyArt;
+}
 function presentStoryTurn(key, draft, choice, keepHistory=true, restored=0){
   const owner=game.player;
   let reader=storyReaders.get(owner);
@@ -15274,33 +15286,35 @@ function presentStoryTurn(key, draft, choice, keepHistory=true, restored=0){
     if(keepHistory)storyReaders.set(owner,reader);
   }
   const list=document.getElementById('storyMessages'), controls=document.getElementById('storyOptions');
-  const thread=document.getElementById('storyThread');
   const actions=[...controls.children];
-  const signature=row=>row.querySelector('img.story-illustration')?.src || row.className+'|'+row.textContent;
-  const append=row=>{reader.seen.add(signature(row));reader.rows.push(row);list.append(row);};
+  const signature=row=>row.querySelector('img.story-illustration')?.dataset.storyArt || row.className+'|'+row.textContent;
+  const append=row=>{reader.seen.add(signature(row));reader.rows.push(row);revealStoryArt(row);list.append(row);};
   if(list.lastElementChild!==reader.rows.at(-1) || list.children.length!==reader.rows.length)list.replaceChildren(...reader.rows);
   if(choice && reader.rows.length && ![...draft.children].some(row=>row.classList.contains('is-player') && row.textContent==='你'+choice)){
     const response=document.createDocumentFragment();appendStoryMessage(response,['player',choice,'你']);append(response.firstChild);
   }
   if(key.startsWith('journey:')){
-    reader.rows=[];reader.seen.clear();list.replaceChildren();
-    for(let i=0;i<restored && draft.firstChild;i++)append(draft.firstChild);
-    thread.scrollTop=thread.scrollHeight;
+    let shared=0;
+    while(shared<restored && shared<reader.rows.length && draft.firstChild &&
+          signature(reader.rows[shared])===signature(draft.firstChild)){
+      draft.firstChild.remove();
+      shared++;
+    }
+    for(const row of reader.rows.splice(shared))row.remove();
+    reader.seen.clear();
+    for(let i=shared;i<restored && draft.firstChild;i++)append(draft.firstChild);
   }
   const queue=[...draft.children].filter(row=>key.startsWith('journey:')||!reader.seen.has(signature(row)));
   clearTimeout(storyTurnTimer);
   controls.replaceChildren();
   function advance(){
-    const first=reader.rows.length===0;
-    const following=thread.scrollHeight-thread.scrollTop-thread.clientHeight<80;
     let line;
     while(queue.length){
       line=queue.shift();append(line);
       if(!line.matches('.chapter-headline,.chapter-context') && !line.querySelector('img.story-illustration'))break;
     }
     if(!queue.length)controls.replaceChildren(...actions);
-    if(first)thread.scrollTop=0;
-    else if(following)thread.scrollTop=thread.scrollHeight;
+    scrollToLatestStory();
     if(queue.length)storyTurnTimer=setTimeout(()=>{
       if(document.getElementById('storyDialog').open && game.player===owner)advance();
     },Math.min(2600,Math.max(850,(line?.textContent.length||0)*65)));
@@ -15346,9 +15360,13 @@ function openMandate(view='',choice='') {
   function sceneIllustration(key,description,source='assets/qinghe-story-'+key+'.webp'){
     const row=document.createElement('li');
     const image=document.createElement('img');
-    image.src=source;
+    image.dataset.storyArt=source;
     image.alt=description;
     image.className='story-illustration';
+    // Reserve the illustrated row before decoding, including the wide rescue scene.
+    const [w,h]=({pass:[629,416],rescue:[1672,941],lightning:[1586,992]})[key] || [3,2];
+    image.width=w;
+    image.height=h;
     row.append(image);list.append(row);
   }
   if(page.tribulation) sceneIllustration('lightning','紫色天雷击向修士的护体金光','assets/events/event-lightning-tribulation-v1.webp');
@@ -15439,7 +15457,12 @@ function openMandate(view='',choice='') {
   if(s.scene && reading && view!=='visit'){
     presentStoryTurn('journey:'+s.scene,list,'',true,restoring?s.history.length+(page.illustration?1:0):0);
   }else if(!s.scene && (reading || farewell))presentStoryTurn('mandate:'+s.step+':'+(farewell?'farewell':'scene'),list,choice);
-  else {document.getElementById('storyMessages').replaceChildren(list);document.getElementById('storyThread').scrollTop=0;}
+  else {
+    for(const row of list.children)revealStoryArt(row);
+    document.getElementById('storyMessages').replaceChildren(list);
+    if(view==='journal')document.getElementById('storyThread').scrollTop=0;
+    else scrollToLatestStory();
+  }
 }
 
 let game = new Game();
@@ -16005,16 +16028,67 @@ async function loadActivityBackdrop() {
   alignActivityHero(panel);
   const status = document.getElementById('sceneAssetStatus');
   const src = panel.dataset.sceneAsset;
-  if (!src) return;
-  status.classList.remove('hidden');
-  status.disabled = true;
-  status.textContent = '正在加载场景…';
-  const loaded = await preloadGameImage(src);
-  if (panel.dataset.sceneAsset !== src) return;
-  if (loaded) panel.style.setProperty('--activity-scene-bg', `url('${src}')`);
+  if (!src || panel._loadingBackdrop===src) return;
+  panel._loadingBackdrop=src;
+  status.classList.add('hidden');
+  if (panel.dataset.visibleBackdrop===src) {
+    panel._loadingBackdrop=null;
+    return;
+  }
+  const loadingNotice=setTimeout(()=>{
+    if(panel._loadingBackdrop!==src)return;
+    status.disabled=true;
+    status.textContent='正在加载场景…';
+    status.classList.remove('hidden');
+  },220);
+  const loaded=await preloadGameImage(src);
+  clearTimeout(loadingNotice);
+  if (panel._loadingBackdrop!==src) return;
+  panel._loadingBackdrop=null;
+  if (loaded) {
+    panel.style.setProperty('--activity-scene-bg', `url('${src}')`);
+    panel.dataset.visibleBackdrop=src;
+  }
   status.classList.toggle('hidden', loaded);
   status.disabled = loaded;
   status.textContent = '场景未加载 · 点此重试';
+}
+
+// This cache is shared with the service worker. Revision 57 already contains
+// the same image bytes on returning players' devices.
+const imageCacheName='xiuxian-web-57';
+const storyPictures='pass wolf dinner rescue confession parting old nest rampart fall orchid wan dragon mirror danfire ruin summit wafer'.split(' ').map(key=>'assets/qinghe-story-'+key+'.webp');
+
+async function preparePictureCache() {
+  if(location.protocol==='file:' || !window.isSecureContext)return null;
+  try {return await caches.open(imageCacheName);} catch {return null;}
+}
+
+async function warmPictures(sources,cache,onComplete) {
+  let keys=[];
+  if(cache)try {keys=await cache.keys();} catch {}
+  const stored=new Set(keys.map(request=>request.url));
+  const queue=[...new Set(sources)];
+  async function next() {
+    while(queue.length){
+      const src=queue.shift(),url=new URL(src,document.baseURI).href;
+      try {
+        if(!stored.has(url)){
+          if(location.protocol==='file:')await preloadGameImage(src);
+          else {
+            const response=await fetch(url,{priority:'low',signal:AbortSignal.timeout?.(12000)});
+            if(response.ok){
+              // Fill persistent storage even on a first visit before worker control.
+              if(cache && !navigator.serviceWorker?.controller)await cache.put(url,response);
+              else await response.arrayBuffer();
+            }
+          }
+        }
+      } catch { /* Optional pictures retry through their normal scene entry. */ }
+      onComplete?.();
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,queue.length)},next));
 }
 
 function startPlayableGame(name, origin) {
@@ -16071,15 +16145,18 @@ function startPlayableGame(name, origin) {
 
   async function load() {
     let completed = 0;
-    progress.max = assets.length;
+    const pictures=[...new Set([...storyPictures,...Object.values(ACTIVITY_SCENES).flatMap(scene=>Object.values(scene)),
+      EVENT_ART['event-lightning-tribulation'],'assets/npc-luchen.webp'])].filter(src=>!assets.includes(src));
+    const cache=await preparePictureCache();
+    progress.max = assets.length+pictures.length;
     progress.value = 0;
     title.textContent = '正在加载素材';
     retry.classList.add('hidden');
     if (document.activeElement === retry) title.focus();
-    status.textContent = `0 / ${assets.length}`;
+    status.textContent = `0 / ${progress.max}`;
     const results = await Promise.all(assets.map(async src => {
       const success = await preloadGameImage(src);
-      if (success) status.textContent = `${++completed} / ${assets.length}`;
+      if (success) status.textContent = `${++completed} / ${progress.max}`;
       progress.value = completed;
       return success;
     }));
@@ -16090,6 +16167,12 @@ function startPlayableGame(name, origin) {
       retry.focus();
       return;
     }
+    title.textContent='正在准备场景配图';
+    status.textContent=`${completed} / ${progress.max}`;
+    await warmPictures(pictures,cache,()=>{
+      status.textContent=`${++completed} / ${progress.max}`;
+      progress.value=completed;
+    });
     gameScreen.classList.remove('hidden');
     const journal = document.getElementById('logArea');
     journal.scrollTop = journal.scrollHeight;
@@ -16098,8 +16181,10 @@ function startPlayableGame(name, origin) {
     if(arc?.wave || arc?.step===9 || arc?.step===10) openMandate();
     screen.classList.add('hidden');
     gameScreen.querySelector('.menu-btn')?.focus({ preventScroll:true });
-    // 延后加载斗法立绘，不阻塞首页。
-    for(let i=0;i<12;i++)preloadGameImage('assets/duel-beast-'+i+'.webp');
+    const beastPictures=Array.from({length:12},(_,i)=>'assets/duel-beast-'+i+'.webp');
+    const bossPictures=Object.values(journeyEnemies).filter(enemy=>enemy[2]).map(enemy=>'assets/duel-boss-'+enemy[2]+'.webp');
+    void warmPictures([...Object.values(EVENT_ART),...beastPictures,...bossPictures,'assets/cinematic-combat-v2.webp',
+      'assets/scene-paradise-v2.webp','assets/cinematic-dual-v2.webp','assets/activity-meditate.webp'],cache);
 
   }
 
