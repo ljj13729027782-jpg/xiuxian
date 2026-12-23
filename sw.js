@@ -1,5 +1,5 @@
 const cachePrefix = 'xiuxian-web-';
-const cacheName = cachePrefix + '58';
+const cacheName = cachePrefix + '60';
 // Keep unchanged artwork across shell releases. Bump together with the
 // page's imageCacheName when replacing image bytes under an existing URL.
 const imageCacheName = cachePrefix + '57';
@@ -7,7 +7,8 @@ const scope = new URL(self.registration.scope);
 const home = new URL('./index.html', scope).href;
 const shell = [
   './index.html',
-  './assets/qi-orbit.png',
+  './manifest.webmanifest',
+  './assets/qi-orbit-icon-192.png',
   './qadc-motion-fx/anime.min.js',
   './qadc-motion-fx/fx-sdk.js',
   './qadc-motion-fx/qadc-fx-config.js',
@@ -34,10 +35,12 @@ self.addEventListener('fetch', event => {
 
   const relativePath = url.pathname.slice(scope.pathname.length);
   const isGamePage = request.mode === 'navigate' && ['', 'index.html'].includes(relativePath);
-  if (!isGamePage && !/^(assets|qadc-motion-fx)\//.test(relativePath)) return;
+  const isManifest = relativePath === 'manifest.webmanifest';
+  if (!isGamePage && !isManifest && !/^(assets|qadc-motion-fx)\//.test(relativePath)) return;
 
   event.respondWith((async () => {
-    const cache = await caches.open(relativePath.startsWith('assets/') ? imageCacheName : cacheName);
+    const isArtwork = relativePath.startsWith('assets/') && relativePath !== 'assets/qi-orbit-icon-192.png';
+    const cache = await caches.open(isArtwork ? imageCacheName : cacheName);
     const retry = !isGamePage && url.searchParams.has('retry');
     if (retry) url.searchParams.delete('retry');
     const key = isGamePage ? home : url.href;

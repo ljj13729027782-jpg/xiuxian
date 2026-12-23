@@ -10,6 +10,12 @@
   "theme_color": "#101b1a",
   "icons": [
     {
+      "src": "./assets/qi-orbit-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "./assets/qi-orbit.png",
       "sizes": "1254x1254",
       "type": "image/png",
