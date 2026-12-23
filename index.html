@@ -6040,6 +6040,9 @@ function getRelationLabel(v, isOpp, isChild, npcId) {
   if (npcId && game && game.player) {
     const p = game.player;
     const npc = game.memoryStore ? game.memoryStore.getById(npcId) : null;
+    if (isWanning(npc, p)) {
+      return { pending:'道友', friend:'挚友', spouse:'道侣' }[wanningRelationship(p)];
+    }
     if (p.master === npcId) return '师父';
     if ((p.disciples || []).includes(npcId)) return '徒弟';
     if (p.master && npc && npc.masterNpcId === p.master) {
@@ -6073,6 +6076,26 @@ function getRelationCategory(v, isChild, npcId) {
   return 'enemy';
 }
 
+function isWanning(npc, player) {
+  const id = player?.mandate?.wanId;
+  return !!npc && (id ? npc.id === id : npc.role === 'wanning');
+}
+
+// Only the vow in the sword chapter decides this relationship.
+function wanningRelationship(player) {
+  const story = player.mandate;
+  if (!story) return 'pending';
+  if (story.pair === true && story.village !== 'rob') return 'spouse';
+  if (story.step >= 7 || (story.scene === 'sword' && story.turn === 'pair')) return 'friend';
+  return 'pending';
+}
+
+function allowsWanningAction(npc, player, action) {
+  if (!isWanning(npc, player)) return true;
+  if (['spar','gift','sendGift','leave'].includes(action)) return true;
+  return wanningRelationship(player) === 'spouse' && ['heartTalk','dual','order'].includes(action);
+}
+
 function isMortalAhe(npc, player) {
   return !!npc && (npc.role === 'ahe' || (!!player?.mandate?.aheId && player.mandate.aheId === npc.id));
 }
@@ -6084,6 +6107,7 @@ function canRunErrand(npc, kind, player) {
 function getInteractionRole(npc) {
   if (!npc || typeof game === 'undefined' || !game || !game.player) return 'stranger';
   const p = game.player;
+  if (isWanning(npc, p)) return wanningRelationship(p) === 'spouse' ? 'spouse' : 'stranger';
   if (npc.role === 'puppet') return 'puppet';
   if (npc.role === 'concubine') return 'concubine';
   if (npc.role === 'parent') return 'parent';
@@ -6483,6 +6507,9 @@ class DialogueEngine {
   }
 
   getDialogue(npc, player) {
+    if (isWanning(npc, player) && wanningRelationship(player) !== 'spouse') {
+      return '来得正好。我刚把丹炉的火撤了，坐下聊聊吧。';
+    }
     if (isMortalAhe(npc, player)) {
       if (npc.age >= 55) return '你来了。坐近些，陪我说会儿话。';
       return npc.spouse === '__player__' ? '回来了？我给你留了饭。' : '又见面了。你这一路还顺利吗？';
@@ -7326,7 +7353,10 @@ class Game {
       this.mapSystem.placeNPCs(this.memoryStore);
       this.mapSystem.save();
     }
-    if (saved) this.restoreMortalAhe();
+    if (saved) {
+      this.restoreMortalAhe();
+      this.restoreWanning();
+    }
     const previousArc=this.player.mandate;
     beginMandate(this,localStorage.getItem('xiuxian_echo') || '');
     if(!saved && this.player.mandate) this.player.mandate.freeVillage=localStorage.getItem('xiuxian_free_village')==='1';
@@ -8593,6 +8623,34 @@ class Game {
     this.save();
   }
 
+  restoreWanning() {
+    const p = this.player, story = p.mandate;
+    if (!story) return;
+    const wan = story.wanId ? this.memoryStore.getById(story.wanId)
+      : this.memoryStore.getAll().find(n => n.role === 'wanning');
+    if (!wan) return;
+    story.wanId = wan.id;
+    const paired = wanningRelationship(p) === 'spouse';
+    if (story.village === 'rob') story.pair = false;
+    wan.role = 'wanning';
+    wan.spouse = paired ? '__player__' : null;
+    if (p.master === wan.id) p.master = null;
+    if (['__player__','__isMaster__'].includes(wan.masterNpcId)) wan.masterNpcId = null;
+    for (const key of ['disciples','concubines','puppets','swornBonds']) {
+      if (p[key]?.includes(wan.id)) p[key] = p[key].filter(id => id !== wan.id);
+    }
+    p.bonds = p.swornBonds;
+    if (!paired && wan.errand) {
+      p.inventory.lingshi += wan.errand.cost || 0;
+      wan.errand = null;
+      if (wan.isAlive) this.placeNpcAtPlayer(wan);
+      this.mapSystem.save();
+    }
+    if (p.aiAppointment?.npcId === wan.id) delete p.aiAppointment;
+    this.memoryStore.save();
+    localStorage.setItem('xiuxian_player', JSON.stringify(p));
+  }
+
   restoreMortalAhe() {
     const p = this.player;
     const people = this.memoryStore.getAll();
@@ -8649,7 +8707,8 @@ class Game {
     const rel = npc.getRelation(this.player.id);
     const cat = getRelationCategory(rel, npc.isChild, npc.id);
     const role = getInteractionRole(npc);
-    const options = RELATION_REPLIES[role] || REPLIES[npc.isChild ? 'child' : cat] || REPLIES.neutral;
+    const options = isWanning(npc, this.player) && role !== 'spouse'
+      ? REPLIES.friend : RELATION_REPLIES[role] || REPLIES[npc.isChild ? 'child' : cat] || REPLIES.neutral;
 
     const row = document.createElement('div');
     row.className = 'btn-row dialogue-choice-row';
@@ -8668,7 +8727,7 @@ class Game {
     if(npc.mercyDebt) memoryAction=`<button class="btn btn-sm" onclick="game.resolveMemoryOption('${npc.id}','mercy')">请其兑现不杀之恩</button>`;
     else if(memories.some(m=>m.includes('共赴灵脉'))) memoryAction=`<button class="btn btn-sm" onclick="game.resolveMemoryOption('${npc.id}','route')">再问灵脉路线</button>`;
     else if(memories.some(m=>m.includes('负伤求援'))) memoryAction=`<button class="btn btn-sm" onclick="game.resolveMemoryOption('${npc.id}','amends')">弥补当年拒援</button>`;
-    if(memoryAction){const memoryRow=document.createElement('div');memoryRow.className='btn-row';memoryRow.style.marginTop='6px';memoryRow.innerHTML=memoryAction;container.appendChild(memoryRow);}
+    if(memoryAction && !isWanning(npc,this.player)){const memoryRow=document.createElement('div');memoryRow.className='btn-row';memoryRow.style.marginTop='6px';memoryRow.innerHTML=memoryAction;container.appendChild(memoryRow);}
     this.appendDialogueControls(container, npc, true);
   }
 
@@ -8870,7 +8929,7 @@ class Game {
   }
 
   canPressureNpc(npc) {
-    return !!npc?.isAlive && !isMortalAhe(npc, this.player) && !npc.isChild && !npc.isMinor && npc.role !== 'puppet'
+    return !!npc?.isAlive && !isWanning(npc, this.player) && !isMortalAhe(npc, this.player) && !npc.isChild && !npc.isMinor && npc.role !== 'puppet'
       && this.player.realmIndex > npc.realmIndex;
   }
 
@@ -8932,6 +8991,7 @@ class Game {
   }
 
   offerChatPressure(chat, npc, demand) {
+    if (isWanning(npc, this.player)) return this.log('姜晚宁摇了摇头：「有话直说吧。」');
     if (isMortalAhe(npc, this.player)) return this.log('阿禾摇了摇头：「修行的事，我帮不上忙。」');
     if (!this.canPressureNpc(npc)) {
       this.log('当前无法施压，只有大境界高于对方时才有机会。', 'system');
@@ -9002,6 +9062,7 @@ class Game {
 
   canConfirmAiAction(action, npc) {
     if (!npc?.isAlive || npc.role === 'puppet') return false;
+    if (!this.combatState && !allowsWanningAction(npc, this.player, action)) return false;
     if (isMortalAhe(npc, this.player)) return action === 'gift' && !this.combatState;
     const p = this.player;
     const relation = npc.getRelation(p.id);
@@ -9168,6 +9229,7 @@ class Game {
   }
 
   confirmAiAction(cmd, npc) {
+    if (!allowsWanningAction(npc, this.player, cmd.type)) return;
     if (isMortalAhe(npc, this.player) && !this.canConfirmAiAction(cmd.type, npc)) return;
     switch (cmd.type) {
       case 'borrow': case 'repay': case 'entrust': case 'tip': case 'bargain':
@@ -9219,6 +9281,7 @@ class Game {
   }
 
   executeAiCommand(cmd, npc) {
+    if (!allowsWanningAction(npc, this.player, cmd.type)) return;
     if (isMortalAhe(npc, this.player)) return;
     const p = this.player;
     if (cmd.type === 'giveLingshi') {
@@ -9270,7 +9333,8 @@ class Game {
     const rel = npc.getRelation(this.player.id);
     const cat = getRelationCategory(rel, npc.isChild, npc.id);
     const role = getInteractionRole(npc);
-    const npcReplies = RELATION_REPLY_AFTER[role] || NPC_REPLY_AFTER[npc.isChild ? 'child' : cat] || NPC_REPLY_AFTER.neutral;
+    const npcReplies = isWanning(npc, this.player) && role !== 'spouse'
+      ? NPC_REPLY_AFTER.friend : RELATION_REPLY_AFTER[role] || NPC_REPLY_AFTER[npc.isChild ? 'child' : cat] || NPC_REPLY_AFTER.neutral;
     const replyIdx = Math.min(idx, npcReplies.length - 1);
     let replyTemplate = npcReplies[replyIdx];
     if (role === 'concubine') {
@@ -9304,6 +9368,14 @@ class Game {
 
   renderEncounterActions(container,npc) {
     container.innerHTML = '';
+    if (isWanning(npc, this.player) && wanningRelationship(this.player) !== 'spouse') {
+      container.innerHTML = `<div class="btn-row three">
+        <button class="btn" onclick="game.interact('spar')">切磋</button>
+        <button class="btn" onclick="game.interact('gift')">赠礼</button>
+        <button class="btn" onclick="game.interact('leave')">告辞</button></div>`;
+      this.appendDialogueControls(container, npc);
+      return;
+    }
     if (isMortalAhe(npc, this.player)) {
       const talk = npc.spouse === '__player__' ? '月下谈心' : '问候近况';
       container.innerHTML = `<div class="btn-row three">
@@ -10925,7 +10997,7 @@ class Game {
       }
     } else if (ev.kind === 'concubineProposal') {
       const npc = ev.npc;
-      if (choice === 'acceptProposal') {
+      if (choice === 'acceptProposal' && !isWanning(npc,this.player)) {
         npc.spouse = '__player__'; npc.role = null; npc.changeRelation(this.player.id, 20);
         this.player.concubines = (this.player.concubines || []).filter(id => id !== npc.id);
         this.rememberNpc(npc, '我主动请求正式名分，你接过同心玉，与我结为真正道侣');
@@ -11990,6 +12062,7 @@ class Game {
   }
 
   resolveChatAttack(npc) {
+    if (isWanning(npc, this.player)) return this.log('姜晚宁收起丹炉，退开了几步。');
     if (isMortalAhe(npc, this.player)) return this.log('阿禾后退一步，与你拉开了距离。');
     if (this.isDead || this.combatState || this.currentNPC !== npc || !npc?.isAlive) return;
     const realmGap = this.player.realmIndex - npc.realmIndex;
@@ -12039,6 +12112,7 @@ class Game {
   }
 
   showVictoryChoices(npc) {
+    if (isWanning(npc, this.player)) return this.resolveVictory('release');
     this.hideAllActions();
     const container = document.getElementById('dialogueActions');
     container.classList.remove('hidden');
@@ -12210,6 +12284,7 @@ class Game {
     const v = this.pendingVictim;
     if (!v) return;
     const npc = v.npc;
+    if (isWanning(npc, this.player)) choice = 'release';
 
     if (choice === 'release') {
       this.pendingVictim = null;
@@ -12414,7 +12489,7 @@ class Game {
 
   interactPropose(npcId, type, { agreedInDialogue = false } = {}) {
     const npc = this.currentNPC;
-    if (!npc || npc.id !== npcId || isMortalAhe(npc, this.player)) return;
+    if (!npc || npc.id !== npcId || isMortalAhe(npc, this.player) || isWanning(npc, this.player)) return;
     const rel = npc.getRelation(this.player.id);
     if (isPlayerBloodRelative(npc)) {
       this.log('血亲关系不能转化为道侣、结拜或师徒关系。', 'system');
@@ -12493,7 +12568,7 @@ class Game {
   }
 
   interact(action) {
-    if (!this.currentNPC) return;
+    if (!this.currentNPC || !allowsWanningAction(this.currentNPC, this.player, action)) return;
     const npc = this.currentNPC;
     if (isMortalAhe(npc, this.player)) {
       if (action === 'aheTalk') {
@@ -13143,7 +13218,7 @@ class Game {
 
   // ===== 使用回血丹 =====
   npcSocialTick(years) {
-    const alive = this.memoryStore.getAlive().filter(n => !n.isMinor && !n.errand);
+    const alive = this.memoryStore.getAlive().filter(n => !n.isMinor && !n.errand && !isWanning(n, this.player));
     for (const npc of alive) {
       if (npc.spouse || npc.isChild) continue;
       if (Math.random() > 0.15) continue;
@@ -13809,6 +13884,7 @@ class Game {
   }
 
   showProposalChoices(npc, type) {
+    if (isWanning(npc, this.player)) return;
     this.hideAllActions();
     const container = document.getElementById('dialogueActions');
     container.classList.remove('hidden');
@@ -13827,6 +13903,7 @@ class Game {
     if (!pp) { this.showMainActions(); return; }
     const npc = pp.npc;
     this.pendingProposal = null;
+    if (isWanning(npc, this.player)) return this.showMainActions();
 
     if (accept) {
       npc.changeRelation(this.player.id, 25);
@@ -13957,7 +14034,7 @@ class Game {
       const isBond = getSwornBonds(this.player).includes(npc.id);
       const cat = getRelationCategory(rel, npc.isChild, npc.id);
 
-      if (cat === 'enemy' && Math.random() < 0.15) {
+      if (!isWanning(npc,this.player) && cat === 'enemy' && Math.random() < 0.15) {
         this.placeNpcAtPlayer(npc);
         npc.tempTurns = 3;
         this.log(`<span class="npc-name">${npc.name}</span>找上门来寻仇！「${this.player.name}，今日便是你的死期！」`, 'danger');
@@ -13970,11 +14047,11 @@ class Game {
       this.placeNpcAtPlayer(npc);
       npc.tempTurns = 3;
 
-      if (rel >= 60 && isOpp && !isPlayerBloodRelative(npc) && !npc.spouse && !isBond && this.getNpcFear(npc) < 20 && Math.random() < 0.4) {
+      if (!isWanning(npc,this.player) && rel >= 60 && isOpp && !isPlayerBloodRelative(npc) && !npc.spouse && !isBond && this.getNpcFear(npc) < 20 && Math.random() < 0.4) {
         this.log(`<span class="npc-name">${npc.name}</span>前来找你，深情款款：「你我相识已久……愿与你结为道侣，共证大道。你……意下如何？」`, 'pink');
         this.pendingProposal = { npc, type: 'couple' };
         this.showProposalChoices(npc, 'couple');
-      } else if (rel >= 60 && !isOpp && !isPlayerBloodRelative(npc) && !isBond && Math.random() < 0.3) {
+      } else if (!isWanning(npc,this.player) && rel >= 60 && !isOpp && !isPlayerBloodRelative(npc) && !isBond && Math.random() < 0.3) {
         this.log(`<span class="npc-name">${npc.name}</span>前来拜访：「你我意气相投，不如义结金兰，如何？」`, 'success');
         this.pendingProposal = { npc, type: 'bond' };
         this.showProposalChoices(npc, 'bond');
@@ -14076,7 +14153,7 @@ class Game {
   doTeachSkill(npcId, skillId) {
     const npc = this.memoryStore.getById(npcId);
     const sk = getSkillById(skillId);
-    if (!npc || !sk || isMortalAhe(npc, this.player)) { this.showMainActions(); return; }
+    if (!npc || !sk || isMortalAhe(npc, this.player) || isWanning(npc, this.player)) { this.showMainActions(); return; }
     if(!this.player.skills.includes(skillId) || npc.learned.includes(skillId)){this.log('未掌握此功法，或对方已经学会。','system');this.showMainActions();return;}
     npc.learned.push(skillId);
     npc.changeRelation(this.player.id, 20);
@@ -15165,11 +15242,11 @@ function mandatePage(g,view=''){
         }
         jiang(together?'在照魂洞，你叫我晚宁。那时候我满心都是两辈子的事，没顾上好好答你。今天我想亲口问你，你愿意和我结为道侣吗？':'我想跟你结为道侣。往后炼丹也好，闭关也好，等咱们忙完，都回同一个家。你愿意吗？');
         reply('愿意。晚宁，这回咱们一起回家。','pair',()=>{
-          s.pair=true;wan.spouse='__player__';p.bonds||=[];if(!p.bonds.includes(wan.id))p.bonds.push(wan.id);
+          s.pair=true;wan.spouse='__player__';
           wan.changeRelation(p.id,100);memory(wan,'在雾谷，我把当年送花的心意告诉了你。我们结成了道侣。');
         });
       }
-      reply(s.village==='rob'?'我明白。往后你要渡劫，我来护法。':together?'晚宁，我喜欢你。可要再许下一辈子的承诺，我还做不到。':'晚宁，我珍惜你这个朋友，可我不能答应婚事。','pair',()=>{wan.changeRelation(p.id,60);memory(wan,'我们约好以挚友的身份相互护法。');});
+      reply(s.village==='rob'?'我明白。往后你要渡劫，我来护法。':together?'晚宁，我喜欢你。可要再许下一辈子的承诺，我还做不到。':'晚宁，我珍惜你这个朋友，可我不能答应婚事。','pair',()=>{s.pair=false;wan.spouse=null;wan.changeRelation(p.id,60);memory(wan,'我们约好以挚友的身份相互护法。');});
     }else{
       if(s.pair){
         say('她伸手把你拉近。'+(together?'你下意识护住了她的额头。':'她这回没等你开口，先抱住了你。'));
@@ -16661,7 +16738,7 @@ function renderRelationshipActions(el,npc) {
   let btns = '';
   if(npc.errand){el.textContent=game.jobReport(npc);return;}
   const ahe = isMortalAhe(npc, game.player);
-  if(ahe || (npc.role==='wanning' && npc.id===game.player.mandate?.wanId)){
+  if(ahe || isWanning(npc, game.player)){
     const visit=ahe && game.player.mandate?.aheStage;
     const button=document.createElement('button');
     button.className='btn btn-sm';
@@ -16673,7 +16750,14 @@ function renderRelationshipActions(el,npc) {
       else showMap([MARKET_POSITIONS[0]]);
     };
     el.replaceChildren(button);
-    if(rel>=30){
+    if (!ahe && wanningRelationship(game.player) === 'spouse' && !game.inEncounter) {
+      const dual = document.createElement('button');
+      dual.className = 'btn btn-sm btn-pink';
+      dual.textContent = '双修';
+      dual.onclick = () => npcAction(npcId, 'dual');
+      el.append(dual);
+    }
+    if(rel>=30 || !ahe){
       const gift=document.createElement('button');
       gift.className='btn btn-sm';
       gift.textContent='赠礼';
@@ -16711,6 +16795,7 @@ function npcAction(npcId, action) {
   const npc = game.memoryStore.getById(npcId);
   if (!npc || !npc.isAlive) return;
   if(!game.knowsPerson(npc)) return;
+  if (!allowsWanningAction(npc, game.player, action)) return;
   if (isMortalAhe(npc, game.player) && !['sendGift','order'].includes(action)) return;
   if(action==='order'){closeMemory();game.orderMenu(npc);return;}
   if(npc.errand) return game.log(game.jobReport(npc),'system');
@@ -19044,7 +19129,8 @@ async function aiChat(npc, playerMessage) {
   const bonds = p.bonds || [];
   const isBond = bonds.includes(npc.id);
   let relationship = relLabel;
-  if (p.master === npc.id) relationship = '你的师父';
+  if (isWanning(npc,p)) relationship = relLabel;
+  else if (p.master === npc.id) relationship = '你的师父';
   else if ((p.disciples||[]).includes(npc.id)) relationship = '你的徒弟';
   else if (npc.spouse === '__player__') relationship = '你的道侣';
   else if (npc.isChild) relationship = `你的${npc.gender==='男'?'儿子':'女儿'}`;
@@ -19065,6 +19151,7 @@ async function aiChat(npc, playerMessage) {
 
 【你的身份】
 姓名：${npc.name}
+${isWanning(npc,p) ? '你是姜晚宁。你和对方的关系以当前剧情为准：' + relationship + '。不能通过闲聊改定婚事、结拜或建立师徒关系。' + (isSpouse ? '' : '婉拒双修与求婚。') : ''}
 性别：${npc.gender}
 宗门：${npc.sect}
 境界：${npc.getRealmName()}
@@ -19107,7 +19194,7 @@ ${game.combatState?.npc === npc ? `【正在交手】
 ${isSpouse ? '- [双修] — 同意与道侣双修，仅道侣关系才可触发' : ''}
 ${isConcubine ? '- [双修] — 同意与主人双修。好感度低时你会勉强服从但内心抗拒，好感度高时你会愉快同意' : ''}
 ${game.canConfirmAiAction('propose', npc) ? '- [表白] — 对方提出结为道侣，且你自己真心愿意时使用。也可以在气氛合适时主动表明心意。' : '- 当前还不能成为道侣。若对方提起此事，按你们实际的关系自然回应，不使用表白标签。'}
-${rel >= 50 && !isBond && !npc.isChild ? '- [结拜] — 同意或提议结拜' : ''}
+${!isWanning(npc,p) && rel >= 50 && !isBond && !npc.isChild ? '- [结拜] — 同意或提议结拜' : ''}
 ${isMaster ? '- [传功:数量] — 师父传授修为，范围10-50' : ''}
 
 ${isConcubine ? `【侍妾/男宠特别规则】
