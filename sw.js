@@ -1,5 +1,5 @@
 const cachePrefix = 'xiuxian-web-';
-const cacheName = cachePrefix + '60';
+const cacheName = cachePrefix + '61';
 // Keep unchanged artwork across shell releases. Bump together with the
 // page's imageCacheName when replacing image bytes under an existing URL.
 const imageCacheName = cachePrefix + '57';

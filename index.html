@@ -5519,7 +5519,7 @@ const REPLIES = {
     { text: '冷漠应对', dialogue: '嗯。', mod: 0 },
     { text: '出言挑衅', dialogue: '你算什么东西？', mod: -10 },
     { text: '拱手抱拳', dialogue: '道友有礼了，后会有期。', mod: 3 },
-    { text: '邀请切磋', dialogue: '道友可愿切磋一二？', mod: -2 },
+    { text: '邀请切磋', action:'spar', dialogue: '道友可愿切磋一二？', mod: -2 },
   ],
   enemy: [
     { text: '以牙还牙', dialogue: '来啊，谁怕谁！', mod: -5 },
@@ -5613,7 +5613,7 @@ const RELATION_REPLIES = {
   sibling: [
     { text:'说起家事', dialogue:'这些年家中可还安稳？有事不要独自扛着。', mod:7 },
     { text:'互通消息', dialogue:'你我各自在外闯荡，把知道的消息说来听听。', mod:5 },
-    { text:'友好切磋', dialogue:'小时候便争个高下，今日再比一场如何？', mod:4 },
+    { text:'友好切磋', action:'spar', dialogue:'小时候便争个高下，今日再比一场如何？', mod:4 },
     { text:'托付护符', dialogue:'这枚护符你带着，遇到危险记得传讯。', mod:8 },
   ],
   child: REPLIES.child,
@@ -5627,7 +5627,7 @@ const RELATION_REPLIES = {
     { text:'向师父请安', dialogue:'弟子拜见师父，愿师父仙道长青。', mod:6 },
     { text:'请教瓶颈', dialogue:'弟子修行遇到瓶颈，恳请师父指点。', mod:5 },
     { text:'禀报历练', dialogue:'弟子此行有所领悟，特来向师父禀报。', mod:5 },
-    { text:'请求考校', dialogue:'请师父考校弟子近日所学。', mod:4 },
+    { text:'请求考校', action:'spar', dialogue:'请师父考校弟子近日所学。', mod:4 },
   ],
   disciple: [
     { text:'询问功课', dialogue:'近日功课如何？可有懈怠？', mod:5 },
@@ -8580,6 +8580,11 @@ class Game {
     this.save();
   }
 
+  canSparWith(npc) {
+    const aheId = this.player.mandate?.aheId;
+    return npc.role !== 'ahe' && !(aheId && npc.id === aheId);
+  }
+
   showDialogueOptions(npc) {
     this.hideAllActions();
     const container = document.getElementById('dialogueActions');
@@ -8593,16 +8598,16 @@ class Game {
 
     const row = document.createElement('div');
     row.className = 'btn-row dialogue-choice-row';
-    row.style.gridTemplateColumns = `repeat(${options.length}, 1fr)`;
-
     for (let i = 0; i < options.length; i++) {
       const opt = options[i];
+      if (opt.action === 'spar' && !this.canSparWith(npc)) continue;
       const btn = document.createElement('button');
       btn.className = 'btn btn-reply';
       btn.textContent = opt.text;
       btn.onclick = () => this.handleReply(npc, opt, i);
       row.appendChild(btn);
     }
+    row.style.gridTemplateColumns = `repeat(${row.childElementCount}, 1fr)`;
     container.appendChild(row);
     const memories=npc.memories||[];let memoryAction='';
     if(npc.mercyDebt) memoryAction=`<button class="btn btn-sm" onclick="game.resolveMemoryOption('${npc.id}','mercy')">请其兑现不杀之恩</button>`;
@@ -8960,7 +8965,7 @@ class Game {
     const canChangeRelationship = !isPlayerBloodRelative(npc) && !npc.isChild && !npc.isMinor
       && npc.role !== 'concubine' && !npc.spouse && role === 'stranger';
     switch (action) {
-      case 'spar': return !npc.isChild && !npc.isMinor && role !== 'concubine';
+      case 'spar': return this.canSparWith(npc) && !npc.isChild && !npc.isMinor && role !== 'concubine';
       case 'gift': return true;
       case 'repay': return !!npc.chatDeal?.due && npc.chatDeal.borrower === p.id && (p.inventory.pills[npc.chatDeal.pill] || 0) > 0;
       case 'entrust': case 'borrow': case 'bargain':
@@ -9193,6 +9198,7 @@ class Game {
   }
 
   handleReply(npc, opt, idx) {
+    if (opt.action === 'spar' && !this.canSparWith(npc)) return;
     const playerDialogue = this.dialogueEngine.replaceVars(opt.dialogue, npc, this.player);
     this.log(`你：<span class="dialogue">"${playerDialogue}"</span>`, 'player-speech');
 
@@ -9271,8 +9277,9 @@ class Game {
     };
     if (specialActions[role]) {
       const label = getRelationLabel(rel, isOpp, npc.isChild, npc.id);
-      const buttons = specialActions[role].map(([text,action]) => `<button class="btn${role === 'spouse' ? ' btn-pink' : ''}" onclick="game.interact('${action}')">${text}</button>`).join('');
-      container.innerHTML = `<div style="color:var(--gold);font-size:13px;margin-bottom:7px;text-align:center">${npc.name} · ${label} · 好感${rel}</div><div class="btn-row" style="grid-template-columns:repeat(${Math.min(4,specialActions[role].length)},1fr)">${buttons}</div>`;
+      const actions = specialActions[role].filter(([, action]) => action !== 'spar' || this.canSparWith(npc));
+      const buttons = actions.map(([text,action]) => `<button class="btn${role === 'spouse' ? ' btn-pink' : ''}" onclick="game.interact('${action}')">${text}</button>`).join('');
+      container.innerHTML = `<div style="color:var(--gold);font-size:13px;margin-bottom:7px;text-align:center">${npc.name} · ${label} · 好感${rel}</div><div class="btn-row" style="grid-template-columns:repeat(${Math.min(4,actions.length)},1fr)">${buttons}</div>`;
       this.appendDialogueControls(container, npc);
         return;
     }
@@ -9312,7 +9319,7 @@ class Game {
     container.innerHTML = `<div style="color:var(--text-dim);font-size:12px;margin-bottom:6px">对方战力：<span style="color:var(--blue)">${encPower}</span> ${powerHint} · 你的战力：<span style="color:var(--gold)">${myPower}</span></div>`;
 
     let row1 = '<div class="btn-row three">';
-    row1 += '<button class="btn" onclick="game.interact(\'spar\')">切磋</button>';
+    if (this.canSparWith(npc)) row1 += '<button class="btn" onclick="game.interact(\'spar\')">切磋</button>';
     row1 += '<button class="btn" onclick="game.interact(\'gift\')">赠礼</button>';
     row1 += '<button class="btn" onclick="game.interact(\'rob\')">抢夺</button>';
     row1 += '</div>';
@@ -12415,6 +12422,7 @@ class Game {
   interact(action) {
     if (!this.currentNPC) return;
     const npc = this.currentNPC;
+    if (action === 'spar' && !this.canSparWith(npc)) return;
     const p = PERSONALITIES[npc.personality];
 
     if (action === 'leave') {
@@ -13895,7 +13903,7 @@ class Game {
         this.log(`<span class="npc-name">${npc.name}</span>前来探望你，带来了 ${gift} 灵石作为礼物。`, 'success');
       } else if (rel >= 30) {
         const r = Math.random();
-        if (r < 0.3) {
+        if (r < 0.3 && this.canSparWith(npc)) {
           const expGain = randInt(5, 20);
           this.player.exp = Math.min(this.player.exp + expGain, REALMS[this.player.realmIndex].expPerStage);
           this.log(`<span class="npc-name">${npc.name}</span>来找你切磋论道，你受益匪浅。修为+${expGain}`, 'success');
@@ -19033,7 +19041,7 @@ ${isConcubine ? `【侍妾/男宠特别规则】
 - 在普通交谈中，玩家以命令、威吓、境界压迫来要求你透露消息或做事，且玩家的大境界更高时，必须按当前要求输出 [威压:事项] 交给游戏结算。事项仅可为：师承、师父下落、宗门、境界、交出丹药、同行、离开、灵脉线索。结合前文补全「我命令你告诉我」这类省略说法，例如正谈你师父是谁就用 [威压:师承]，问人在哪里用 [威压:师父下落]。标签有效时不要先说已经服从、已经拒绝或编造情报，写你感受到压力时的迟疑即可。玩家没提出这八种要求或大境界不够时，不使用标签。
 - 标签分别放在对白末尾，每行一个；好感标签是这轮聊天的结果，无需另外确认。
 - 当前允许的互动和标签：${Object.entries(AI_NPC_ACTIONS).filter(([key]) => key !== 'pressure' && game.canConfirmAiAction(key, npc)).map(([, action]) => `${action.label} [${action.tag}]`).join('；') || '当前无'}。
-- 对方说决斗或比武时，若同意就按切磋处理。约见和同行约在当前地点，次年起八年内可赴约，不自定义地点或年份。
+- ${game.canSparWith(npc) ? '对方说决斗或比武时，若同意就按切磋处理。' : '你是凡人阿禾，不会斗法。对方邀你切磋时，按你的身份婉拒。'}约见和同行约在当前地点，次年起八年内可赴约，不自定义地点或年份。
 - 如果你决定结束交谈并立即离开此地，在末尾单独写 [离开]。只有真正离开时才用；对方暂时走开、谈到过去的离别、或你仍在原地，都不使用。离开不可与其他标签同时使用。`;
 
   try {
