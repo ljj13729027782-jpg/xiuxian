@@ -6047,7 +6047,7 @@ function getRelationLabel(v, isOpp, isChild, npcId) {
       if (diff === 'higher') return npc.gender === '男' ? '师兄' : '师姐';
       return npc.gender === '男' ? '师弟' : '师妹';
     }
-    if (npc && npc.spouse === '__player__') return '道侣';
+    if (npc && npc.spouse === '__player__') return isMortalAhe(npc, p) ? '妻子' : '道侣';
     if (isBonded) return isOpp ? '义兄妹' : (p.gender === '男' ? '结拜兄弟' : '结拜姐妹');
   }
   if (v >= 60) return '情深意重';
@@ -6071,6 +6071,14 @@ function getRelationCategory(v, isChild, npcId) {
   if (v >= 30) return 'friend';
   if (v >= -29) return 'neutral';
   return 'enemy';
+}
+
+function isMortalAhe(npc, player) {
+  return !!npc && (npc.role === 'ahe' || (!!player?.mandate?.aheId && player.mandate.aheId === npc.id));
+}
+
+function canRunErrand(npc, kind, player) {
+  return !isMortalAhe(npc, player) || ['herbs','buy','seek','intel'].includes(kind);
 }
 
 function getInteractionRole(npc) {
@@ -6475,6 +6483,10 @@ class DialogueEngine {
   }
 
   getDialogue(npc, player) {
+    if (isMortalAhe(npc, player)) {
+      if (npc.age >= 55) return '你来了。坐近些，陪我说会儿话。';
+      return npc.spouse === '__player__' ? '回来了？我给你留了饭。' : '又见面了。你这一路还顺利吗？';
+    }
     const rel = npc.getRelation(player.id);
     const cat = getRelationCategory(rel, npc.isChild, npc.id);
     const diff = getRealmDiff(npc.realmIndex, npc.stageIndex, player.realmIndex, player.stageIndex);
@@ -7314,6 +7326,7 @@ class Game {
       this.mapSystem.placeNPCs(this.memoryStore);
       this.mapSystem.save();
     }
+    if (saved) this.restoreMortalAhe();
     const previousArc=this.player.mandate;
     beginMandate(this,localStorage.getItem('xiuxian_echo') || '');
     if(!saved && this.player.mandate) this.player.mandate.freeVillage=localStorage.getItem('xiuxian_free_village')==='1';
@@ -8580,12 +8593,54 @@ class Game {
     this.save();
   }
 
+  restoreMortalAhe() {
+    const p = this.player;
+    const people = this.memoryStore.getAll();
+    let changed = false;
+    for (const a of people.filter(npc => isMortalAhe(npc, p))) {
+      const id = a.id;
+      if (a.role !== 'ahe' || a.masterNpcId || a.realmIndex || a.stageIndex || a.exp || a.learned?.length || a.breakthroughGuidance) {
+        a.role = 'ahe';
+        a.realmIndex = a.stageIndex = a.exp = a.breakthroughGuidance = 0;
+        a.learned = [];
+        a.masterNpcId = null;
+        changed = true;
+      }
+      if (p.master === id) { p.master = null; changed = true; }
+      for (const key of ['disciples','concubines','puppets']) {
+        if (!p[key]?.includes(id)) continue;
+        p[key] = p[key].filter(member => member !== id);
+        changed = true;
+      }
+      for (const npc of people) {
+        if (npc.masterNpcId === id) { npc.masterNpcId = null; changed = true; }
+      }
+      if (a.errand && !canRunErrand(a, a.errand.kind, p)) {
+        p.inventory.lingshi += a.errand.cost || 0;
+        a.errand = null;
+        if (a.isAlive) {
+          this.removeNpcFromCell(a);
+          const town = MARKET_POSITIONS[0];
+          a.mapX = town.x;
+          a.mapY = town.y;
+          this.mapSystem.getCell(town.x, town.y).npcIds.push(id);
+          this.mapSystem.save();
+        }
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.memoryStore.save();
+      localStorage.setItem('xiuxian_player', JSON.stringify(p));
+    }
+  }
+
   canSparWith(npc) {
-    const aheId = this.player.mandate?.aheId;
-    return npc.role !== 'ahe' && !(aheId && npc.id === aheId);
+    return !isMortalAhe(npc, this.player);
   }
 
   showDialogueOptions(npc) {
+    if (isMortalAhe(npc, this.player)) return this.showEncounterActions(npc);
     this.hideAllActions();
     const container = document.getElementById('dialogueActions');
     container.classList.remove('hidden');
@@ -8815,7 +8870,7 @@ class Game {
   }
 
   canPressureNpc(npc) {
-    return !!npc?.isAlive && !npc.isChild && !npc.isMinor && npc.role !== 'puppet'
+    return !!npc?.isAlive && !isMortalAhe(npc, this.player) && !npc.isChild && !npc.isMinor && npc.role !== 'puppet'
       && this.player.realmIndex > npc.realmIndex;
   }
 
@@ -8877,6 +8932,7 @@ class Game {
   }
 
   offerChatPressure(chat, npc, demand) {
+    if (isMortalAhe(npc, this.player)) return this.log('阿禾摇了摇头：「修行的事，我帮不上忙。」');
     if (!this.canPressureNpc(npc)) {
       this.log('当前无法施压，只有大境界高于对方时才有机会。', 'system');
       return;
@@ -8946,6 +9002,7 @@ class Game {
 
   canConfirmAiAction(action, npc) {
     if (!npc?.isAlive || npc.role === 'puppet') return false;
+    if (isMortalAhe(npc, this.player)) return action === 'gift' && !this.combatState;
     const p = this.player;
     const relation = npc.getRelation(p.id);
     const role = getInteractionRole(npc);
@@ -9111,6 +9168,7 @@ class Game {
   }
 
   confirmAiAction(cmd, npc) {
+    if (isMortalAhe(npc, this.player) && !this.canConfirmAiAction(cmd.type, npc)) return;
     switch (cmd.type) {
       case 'borrow': case 'repay': case 'entrust': case 'tip': case 'bargain':
         this.confirmNpcDeal(cmd.type, npc);
@@ -9161,6 +9219,7 @@ class Game {
   }
 
   executeAiCommand(cmd, npc) {
+    if (isMortalAhe(npc, this.player)) return;
     const p = this.player;
     if (cmd.type === 'giveLingshi') {
       const v = Math.min(cmd.value, Math.max(50, npc.realmIndex * 30));
@@ -9198,6 +9257,7 @@ class Game {
   }
 
   handleReply(npc, opt, idx) {
+    if (isMortalAhe(npc, this.player)) return;
     if (opt.action === 'spar' && !this.canSparWith(npc)) return;
     const playerDialogue = this.dialogueEngine.replaceVars(opt.dialogue, npc, this.player);
     this.log(`你：<span class="dialogue">"${playerDialogue}"</span>`, 'player-speech');
@@ -9244,6 +9304,15 @@ class Game {
 
   renderEncounterActions(container,npc) {
     container.innerHTML = '';
+    if (isMortalAhe(npc, this.player)) {
+      const talk = npc.spouse === '__player__' ? '月下谈心' : '问候近况';
+      container.innerHTML = `<div class="btn-row three">
+        <button class="btn" onclick="game.interact('aheTalk')">${talk}</button>
+        <button class="btn" onclick="game.interact('gift')">赠礼</button>
+        <button class="btn" onclick="game.interact('leave')">告辞</button></div>`;
+      this.appendDialogueControls(container, npc);
+      return;
+    }
 
     const rel = npc.getRelation(this.player.id);
     const isOpp = npc.gender !== this.player.gender;
@@ -9595,16 +9664,17 @@ class Game {
       ['召回 · 取消差事',()=>{if(n.errand===j){this.endOrder(n,'应召归来',true);this.save();}}]]);
     if(n.rescueTask || p.aiAppointment?.npcId===n.id) return this.log('对方有事在身，暂时无法出发。','system');
     const pill=getPillForBreakthrough(p.realmIndex,p.stageIndex);
-    const actions=[['采集灵药',()=>this.planOrder(n,'herbs','采集灵药')],['外出历练',()=>this.planOrder(n,'train','外出历练')],
-      ['寻人打探',()=>this.choosePerson('打探谁的行踪',v=>this.planOrder(n,'seek','寻找'+v.name,v))],
+    const actions=[['采集灵药',()=>this.planOrder(n,'herbs','采集灵药')],
+      ['寻人打探',()=>this.choosePerson('打探谁的行踪',v=>this.planOrder(n,'seek','寻找'+v.name,v))]];
+    if (canRunErrand(n, 'train', p)) actions.push(['外出历练',()=>this.planOrder(n,'train','外出历练')],
       ['探查秘境',()=>this.planOrder(n,'ruin','探查秘境')],
       ['猎杀妖兽',()=>this.planOrder(n,'hunt','猎杀妖兽')],
       ['协助战斗',()=>this.planOrder(n,'assist','协助战斗')],
-      ['护送亲友',()=>this.choosePerson('护送谁',v=>this.planOrder(n,'guard','护送'+v.name,v))]];
-    if(p.ferry?.choice==='self') actions.push(['驻守洞府',()=>this.planOrder(n,'watch','驻守洞府')]);
+      ['护送亲友',()=>this.choosePerson('护送谁',v=>this.planOrder(n,'guard','护送'+v.name,v))]);
+    if(p.ferry?.choice==='self' && canRunErrand(n,'watch',p)) actions.push(['驻守洞府',()=>this.planOrder(n,'watch','驻守洞府')]);
     if(p.focusRelic && !this.owns(p.focusRelic)) actions.unshift(['调查'+p.focusRelic,()=>this.planOrder(n,'intel','打听'+p.focusRelic,{id:p.focusRelic})]);
     if(pill) actions.unshift(['购入'+pill.name,()=>this.planOrder(n,'buy','购入'+pill.name,pill)]);
-    if((p.disciples||[]).includes(n.id)){
+    if(!isMortalAhe(n,p) && (p.disciples||[]).includes(n.id)){
       actions.push(['指点突破',()=>{
         if(n.breakthroughGuidance>=.2) return this.log('先让徒弟消化上次的指点。','system');
         n.breakthroughGuidance=.2;this.recordWorld('你为'+n.name+'理顺灵脉，下次冲关成功率提高二十个百分点。');this.save();
@@ -9628,6 +9698,7 @@ class Game {
 
   personGoal(n) {
     if(n.errand) return n.errand.label;
+    if(isMortalAhe(n,this.player)) return n.age>=55 ? '照看药铺的徒弟' : '在青石镇学药行医';
     if(n.resentment>=40) return '伺机报复';
     if(n.lifeCurrent<20) return '寻药延寿';
     if(n.traits.ambition>65) return '闭关冲境';
@@ -9639,6 +9710,7 @@ class Game {
   }
 
   planOrder(n,kind,label,target) {
+    if (!canRunErrand(n, kind, this.player)) return;
     const p=this.player, origin=this.locatePerson(n)||{x:this.mapSystem.playerX,y:this.mapSystem.playerY};
     let dest=['seek','guard'].includes(kind)?this.locatePerson(target):null;
     if(kind==='assist') dest={x:this.mapSystem.playerX,y:this.mapSystem.playerY};
@@ -9664,7 +9736,7 @@ class Game {
     if(replies[kind])info.unshift(n.name+'：“'+replies[kind]+'”');
     if(years>=n.lifeCurrent) info.push('对方寿元不足以完成这趟差事。');
     showJourneyChoices(n.name+' · '+label,info,[['确认派出',()=>{
-      if(n.errand || !this.circleMembers().includes(n) || p!==this.player || this.inEncounter) return;
+      if(n.errand || !canRunErrand(n,kind,p) || !this.circleMembers().includes(n) || p!==this.player || this.inEncounter) return;
       if(p.inventory.lingshi<cost) return this.log('灵石不足，尚差 '+(cost-p.inventory.lingshi)+'。','system');
       if(n.getRelation(p.id)<-10 || years>=n.lifeCurrent) return this.log(n.name+'婉拒了这趟差事。','system');
       p.inventory.lingshi-=cost;
@@ -10497,12 +10569,12 @@ class Game {
         const next=SECT_RANKS[p.sectRank];
         p.inventory.lingshi+=next.reward;
         this.log('你接过令牌，正式升任'+next.name+'，领到灵石'+next.reward+'。','success');
-      } else if(choice==='takeDisciple' && n?.isAlive && !n.masterNpcId){
+      } else if(choice==='takeDisciple' && n?.isAlive && !isMortalAhe(n,p) && !n.masterNpcId){
         (p.disciples ||= []).push(n.id);
         n.masterNpcId='__player__';n.changeRelation(p.id,30);
         this.rememberNpc(n,'我登门求师，你收我入门。','mentor');
         this.log(n.name+'叩首行礼，正式拜入你门下。','success');
-      } else if(choice==='guideJunior' && n?.isAlive){
+      } else if(choice==='guideJunior' && n?.isAlive && !isMortalAhe(n,p)){
         n.breakthroughGuidance=Math.max(n.breakthroughGuidance||0,.15);
         n.changeRelation(p.id,5);
         this.rememberNpc(n,'我来讨教，你替我理清了破境的关窍。','relationship');
@@ -11721,7 +11793,7 @@ class Game {
     for (const bondId of sworn) {
       const ally = this.memoryStore.getById(bondId);
       const aidChance = ally && (ally.aidPledgeUntil || 0) >= this.player.worldYear ? 0.65 : 0.3;
-      if (ally && ally.isAlive && (ally.lastBondAidYear || 0) + 5 <= this.player.worldYear && Math.random() < aidChance) {
+      if (ally && ally.isAlive && !isMortalAhe(ally, this.player) && (ally.lastBondAidYear || 0) + 5 <= this.player.worldYear && Math.random() < aidChance) {
         const healed = Math.floor(originalDmg * 0.5);
         this.player.hp = Math.min(this.player.hpMax, this.player.hp + healed);
         ally.lastBondAidYear = this.player.worldYear;
@@ -11918,6 +11990,7 @@ class Game {
   }
 
   resolveChatAttack(npc) {
+    if (isMortalAhe(npc, this.player)) return this.log('阿禾后退一步，与你拉开了距离。');
     if (this.isDead || this.combatState || this.currentNPC !== npc || !npc?.isAlive) return;
     const realmGap = this.player.realmIndex - npc.realmIndex;
     const enemyPower = getRealmCombatPower(npc.realmIndex, npc.stageIndex);
@@ -12341,7 +12414,7 @@ class Game {
 
   interactPropose(npcId, type, { agreedInDialogue = false } = {}) {
     const npc = this.currentNPC;
-    if (!npc || npc.id !== npcId) return;
+    if (!npc || npc.id !== npcId || isMortalAhe(npc, this.player)) return;
     const rel = npc.getRelation(this.player.id);
     if (isPlayerBloodRelative(npc)) {
       this.log('血亲关系不能转化为道侣、结拜或师徒关系。', 'system');
@@ -12422,7 +12495,16 @@ class Game {
   interact(action) {
     if (!this.currentNPC) return;
     const npc = this.currentNPC;
-    if (action === 'spar' && !this.canSparWith(npc)) return;
+    if (isMortalAhe(npc, this.player)) {
+      if (action === 'aheTalk') {
+        const line = npc.age >= 55 ? '柜台交给徒弟了。今天有人把陈皮错认成橘红，我在旁边提醒了一句。'
+          : npc.spouse === '__player__' ? '你坐一会儿，我把这包药称完。待会儿一起关铺子回家。'
+          : '今天认了几味新药。我把叶子夹进书里，明天再看看还记不记得。';
+        this.log('阿禾：「' + line + '」');
+        return;
+      }
+      if (action !== 'gift' && action !== 'leave') return;
+    }
     const p = PERSONALITIES[npc.personality];
 
     if (action === 'leave') {
@@ -13868,7 +13950,7 @@ class Game {
   }
 
   npcVisitTick() {
-    const alive = this.memoryStore.getAlive().filter(n => !n.isMinor && !n.errand);
+    const alive = this.memoryStore.getAlive().filter(n => !n.isMinor && !n.errand && !isMortalAhe(n, this.player));
     for (const npc of alive) {
       const rel = npc.getRelation(this.player.id);
       const isOpp = npc.gender !== this.player.gender;
@@ -13994,7 +14076,7 @@ class Game {
   doTeachSkill(npcId, skillId) {
     const npc = this.memoryStore.getById(npcId);
     const sk = getSkillById(skillId);
-    if (!npc || !sk) { this.showMainActions(); return; }
+    if (!npc || !sk || isMortalAhe(npc, this.player)) { this.showMainActions(); return; }
     if(!this.player.skills.includes(skillId) || npc.learned.includes(skillId)){this.log('未掌握此功法，或对方已经学会。','system');this.showMainActions();return;}
     npc.learned.push(skillId);
     npc.changeRelation(this.player.id, 20);
@@ -16578,8 +16660,9 @@ function renderRelationshipActions(el,npc) {
   const isBlood = isPlayerBloodRelative(npc);
   let btns = '';
   if(npc.errand){el.textContent=game.jobReport(npc);return;}
-  if(isJourneyActor(npc) && [game.player.mandate?.aheId,game.player.mandate?.wanId].includes(npc.id)){
-    const visit=npc.role==='ahe' && game.player.mandate.aheStage;
+  const ahe = isMortalAhe(npc, game.player);
+  if(ahe || (npc.role==='wanning' && npc.id===game.player.mandate?.wanId)){
+    const visit=ahe && game.player.mandate?.aheStage;
     const button=document.createElement('button');
     button.className='btn btn-sm';
     button.textContent=visit?'去药铺探望':'查看当前剧情';
@@ -16628,6 +16711,7 @@ function npcAction(npcId, action) {
   const npc = game.memoryStore.getById(npcId);
   if (!npc || !npc.isAlive) return;
   if(!game.knowsPerson(npc)) return;
+  if (isMortalAhe(npc, game.player) && !['sendGift','order'].includes(action)) return;
   if(action==='order'){closeMemory();game.orderMenu(npc);return;}
   if(npc.errand) return game.log(game.jobReport(npc),'system');
   const p = game.player;
@@ -18549,7 +18633,7 @@ function showLoggedNpcStatus(snapshot, trigger) {
           <div><dt>关系</dt><dd>${escapeAiDialogue(relation)}</dd></div>
           <div><dt>门派</dt><dd>${escapeAiDialogue(npc.sect || '散修')}${npc.isAlive ? '' : ' · 已陨落'}</dd></div>
           <div><dt>境界</dt><dd>${npc.getRealmName()}</dd></div>
-          <div><dt>战力</dt><dd>${power}</dd></div>
+          ${isMortalAhe(npc, game.player) ? '' : `<div><dt>战力</dt><dd>${power}</dd></div>`}
         </dl>
       </div>
     </div>
@@ -18975,7 +19059,9 @@ async function aiChat(npc, playerMessage) {
   const keyMemories = npc.getKeyMemories(generation)
     .map(entry => `修仙历 ${entry.year} 年：${entry.text}`).join('；');
   const priorExperience = keyMemories || (generation === 1 ? npc.getRecentMemory() : '') || '尚无特别的共同经历';
-  const sysPrompt = `你是一个修仙世界的NPC角色，请完全代入以下身份进行对话。
+  const sysPrompt = isMortalAhe(npc, p) ? `你是青石镇药铺的阿禾，凡人，无灵根。用一两句日常对白回应玩家。
+你今年${npc.age}岁。${isSpouse ? '你们已成亲。' : '你们尚未成亲。'}共同经历：${priorExperience}。
+修行、师徒和斗法的邀约一律婉拒。婚事和探望由剧情推进。只输出说出口的话。` : `你是一个修仙世界的NPC角色，请完全代入以下身份进行对话。
 
 【你的身份】
 姓名：${npc.name}
@@ -19041,7 +19127,7 @@ ${isConcubine ? `【侍妾/男宠特别规则】
 - 在普通交谈中，玩家以命令、威吓、境界压迫来要求你透露消息或做事，且玩家的大境界更高时，必须按当前要求输出 [威压:事项] 交给游戏结算。事项仅可为：师承、师父下落、宗门、境界、交出丹药、同行、离开、灵脉线索。结合前文补全「我命令你告诉我」这类省略说法，例如正谈你师父是谁就用 [威压:师承]，问人在哪里用 [威压:师父下落]。标签有效时不要先说已经服从、已经拒绝或编造情报，写你感受到压力时的迟疑即可。玩家没提出这八种要求或大境界不够时，不使用标签。
 - 标签分别放在对白末尾，每行一个；好感标签是这轮聊天的结果，无需另外确认。
 - 当前允许的互动和标签：${Object.entries(AI_NPC_ACTIONS).filter(([key]) => key !== 'pressure' && game.canConfirmAiAction(key, npc)).map(([, action]) => `${action.label} [${action.tag}]`).join('；') || '当前无'}。
-- ${game.canSparWith(npc) ? '对方说决斗或比武时，若同意就按切磋处理。' : '你是凡人阿禾，不会斗法。对方邀你切磋时，按你的身份婉拒。'}约见和同行约在当前地点，次年起八年内可赴约，不自定义地点或年份。
+- 对方说决斗或比武时，若同意就按切磋处理。约见和同行约在当前地点，次年起八年内可赴约，不自定义地点或年份。
 - 如果你决定结束交谈并立即离开此地，在末尾单独写 [离开]。只有真正离开时才用；对方暂时走开、谈到过去的离别、或你仍在原地，都不使用。离开不可与其他标签同时使用。`;
 
   try {
