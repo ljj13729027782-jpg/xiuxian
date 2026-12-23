@@ -3417,7 +3417,7 @@ body::before {
 }
 .story-portrait img { position:absolute; width:auto; height:315%; max-width:none; left:44%; top:-7%; transform:translateX(-50%); }
 .npc-card-avatar img.npc-portrait.wanning {position:absolute!important;left:50%!important;top:-23%!important;height:265%!important;width:auto!important;max-width:none!important;transform:translateX(-45%)!important;}
-.story-portrait img.lu-face { height:407%;left:50%;top:-2%;transform:translateX(-50%); }
+.npc-card-avatar img.npc-portrait.lu-face, #memoryBody .npc-card-avatar img.lu-face, .story-portrait img.lu-face { height:407%;left:50%;top:-2%;transform:translateX(-50%); }
 .story-thought {color:#e3dbb6;font-size:14px;line-height:1.72;padding:2px 12px;border-left:2px solid #aa914f;margin:0 4px;}
 .story-thought::before {content:"心声";display:block;color:#e5be72;font-size:12px;font-weight:bold;letter-spacing:2px;margin-bottom:3px;}
 .story-portrait img.wan-face { height:285%;left:50%;top:-29%;transform:translateX(-45%); }
@@ -4949,7 +4949,8 @@ body::before {
 .duel-field[data-focus="1"] .hero{transform:translateX(calc(var(--dir)*-27%)) scale(.86);filter:blur(2px);opacity:.64}
 .duel-field .call{position:absolute;top:5%;z-index:6;left:6%;width:56%;text-align:center;font-size:clamp(17px,5vw,24px);letter-spacing:2px;text-shadow:0 2px 4px #000,0 0 8px #001;pointer-events:none;color:#fff0ac}
 .duel-field[data-focus="1"] .call{left:38%;color:#ffdfba}
-.duel-field[data-focus=""] .call{width:100%;left:0}
+.duel-field[data-focus=""] .call{width:100%;left:0;top:4%;line-height:1.25}
+.duel-field .call small{display:block;margin-top:3px;font-size:clamp(14px,3.8vw,17px);letter-spacing:1px;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #001}
 .duel-field[data-focus="1"] .duel-ally{filter:blur(2px);opacity:.54}
 .duel-field[data-focus="1"][data-target="0"] .duel-ally:first-child,.duel-field[data-focus="1"][data-target="1"] .duel-ally:nth-child(2),.duel-field[data-focus="1"][data-target="-1"] .hero{filter:none;opacity:1;transform:none}
 .duel-field[data-focus="1"][data-target="0"] .duel-seal{left:16%;top:43%}
@@ -6040,6 +6041,7 @@ function getRelationLabel(v, isOpp, isChild, npcId) {
   if (npcId && game && game.player) {
     const p = game.player;
     const npc = game.memoryStore ? game.memoryStore.getById(npcId) : null;
+    if (isLuChen(npc)) return luRelationship(p.mandate);
     if (isWanning(npc, p)) {
       return { pending:'道友', friend:'挚友', spouse:'道侣' }[wanningRelationship(p)];
     }
@@ -6090,7 +6092,8 @@ function wanningRelationship(player) {
   return 'pending';
 }
 
-function allowsWanningAction(npc, player, action) {
+function allowsStoryAction(npc, player, action) {
+  if (isLuChen(npc)) return action === 'leave';
   if (!isWanning(npc, player)) return true;
   if (['spar','gift','sendGift','leave'].includes(action)) return true;
   return wanningRelationship(player) === 'spouse' && ['heartTalk','dual','order'].includes(action);
@@ -6294,6 +6297,7 @@ function getNpcPortraitAsset(gender, index) {
 }
 
 function renderNpcPortrait(npc, inDuel=false) {
+  if(isLuChen(npc))return '<img class="npc-portrait lu-face" src="assets/npc-luchen.webp" alt="陆沉">';
   if(npc?.role==='wanning' && !inDuel)return '<img class="npc-portrait wanning" src="assets/qinghe-story-wan.webp" alt="姜晚宁">';
   if (!npc) return '';
   const look = normalizeNpcAppearance(npc.appearance, npc.id, npc.gender);
@@ -6561,7 +6565,7 @@ class EvolutionEngine {
         events.push({ type: 'death', npcId: npc.id, text: `传闻${npc.sect}的${npc.name}已经陨落，享寿${npc.lifeMax}载。` });
         continue;
       }
-      if (!['ahe','wanning'].includes(npc.role) && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
+      if (!isJourneyActor(npc) && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
         const gain = Math.floor(randInt(10, 50) * (1 + npc.realmIndex * 0.5));
         npc.exp = Math.min(npc.exp + gain, REALMS[npc.realmIndex].expPerStage);
         if (canBreakthrough(npc)) {
@@ -6695,6 +6699,7 @@ class MapSystem {
   placeNPCs(memoryStore) {
     for (const row of this.grid) for (const cell of row) cell.npcIds = [];
     for (const npc of memoryStore.getAlive()) {
+      if (isLuChen(npc)) continue;
       const x = randInt(0, MAP_SIZE - 1), y = randInt(0, MAP_SIZE - 1);
       if (!(x === this.playerX && y === this.playerY)) {
         this.grid[y][x].npcIds.push(npc.id);
@@ -7359,6 +7364,7 @@ class Game {
     }
     const previousArc=this.player.mandate;
     beginMandate(this,localStorage.getItem('xiuxian_echo') || '');
+    syncLuChen(this);
     if(!saved && this.player.mandate) this.player.mandate.freeVillage=localStorage.getItem('xiuxian_free_village')==='1';
     if(!previousArc && this.player.mandate) {
       localStorage.setItem('xiuxian_player',JSON.stringify(this.player));
@@ -7747,7 +7753,7 @@ class Game {
         this.rememberNpc(npc, deal.kind === 'entrust' ? '你取走了我的丹药，约好回话却失约了' : '我借给你的丹药到期未还', 'chatDeal');
         this.log(`${escapeAiDialogue(npc.name)}托人来信追问${deal.kind === 'entrust' ? '你取走的丹药和当时的承诺' : '到期未还的丹药'}。`, 'system');
       }
-      if(npc.id===story?.wanId){
+      if(npc.id===story?.wanId || isLuChen(npc)){
         npc.age+=years;
         npc.lifeCurrent=Math.max(1,npc.lifeCurrent-years);
         continue;
@@ -8449,7 +8455,7 @@ class Game {
 
   tryRescue(skipParents=false) {
     const ri = this.player.realmIndex;
-    const alive = this.memoryStore.getAlive().filter(n=>!n.errand && !(skipParents && n.role==='parent'));
+    const alive = this.memoryStore.getAlive().filter(n=> !isLuChen(n) && !n.errand && !(skipParents && n.role==='parent'));
     const parents = alive.filter(n => n.role === 'parent');
     const adultChildren = alive.filter(n => n.childOfPlayer && !n.isChild && n.age >= 20 && n.getRelation(this.player.id) >= 20);
     const master = this.player.master ? alive.find(n => n.id === this.player.master) : null;
@@ -8698,6 +8704,7 @@ class Game {
   }
 
   showDialogueOptions(npc) {
+    if (isLuChen(npc)) return this.showEncounterActions(npc);
     if (isMortalAhe(npc, this.player)) return this.showEncounterActions(npc);
     this.hideAllActions();
     const container = document.getElementById('dialogueActions');
@@ -8929,7 +8936,7 @@ class Game {
   }
 
   canPressureNpc(npc) {
-    return !!npc?.isAlive && !isWanning(npc, this.player) && !isMortalAhe(npc, this.player) && !npc.isChild && !npc.isMinor && npc.role !== 'puppet'
+    return !!npc?.isAlive && !isLuChen(npc) && !isWanning(npc, this.player) && !isMortalAhe(npc, this.player) && !npc.isChild && !npc.isMinor && npc.role !== 'puppet'
       && this.player.realmIndex > npc.realmIndex;
   }
 
@@ -9061,8 +9068,9 @@ class Game {
   }
 
   canConfirmAiAction(action, npc) {
+    if (isLuChen(npc)) return false;
     if (!npc?.isAlive || npc.role === 'puppet') return false;
-    if (!this.combatState && !allowsWanningAction(npc, this.player, action)) return false;
+    if (!this.combatState && !allowsStoryAction(npc, this.player, action)) return false;
     if (isMortalAhe(npc, this.player)) return action === 'gift' && !this.combatState;
     const p = this.player;
     const relation = npc.getRelation(p.id);
@@ -9229,7 +9237,7 @@ class Game {
   }
 
   confirmAiAction(cmd, npc) {
-    if (!allowsWanningAction(npc, this.player, cmd.type)) return;
+    if (!allowsStoryAction(npc, this.player, cmd.type)) return;
     if (isMortalAhe(npc, this.player) && !this.canConfirmAiAction(cmd.type, npc)) return;
     switch (cmd.type) {
       case 'borrow': case 'repay': case 'entrust': case 'tip': case 'bargain':
@@ -9281,7 +9289,7 @@ class Game {
   }
 
   executeAiCommand(cmd, npc) {
-    if (!allowsWanningAction(npc, this.player, cmd.type)) return;
+    if (!allowsStoryAction(npc, this.player, cmd.type)) return;
     if (isMortalAhe(npc, this.player)) return;
     const p = this.player;
     if (cmd.type === 'giveLingshi') {
@@ -9368,6 +9376,10 @@ class Game {
 
   renderEncounterActions(container,npc) {
     container.innerHTML = '';
+    if (isLuChen(npc)) {
+      container.innerHTML = `<button class="btn" onclick="game.interact('leave')">告辞</button>`;
+      return;
+    }
     if (isWanning(npc, this.player) && wanningRelationship(this.player) !== 'spouse') {
       container.innerHTML = `<div class="btn-row three">
         <button class="btn" onclick="game.interact('spar')">切磋</button>
@@ -9702,7 +9714,7 @@ class Game {
   }
 
   choosePerson(title,fn) {
-    const people=this.memoryStore.getAlive().filter(v=>!v.isMinor && !v.errand && this.knowsPerson(v));
+    const people=this.memoryStore.getAlive().filter(v=> !isLuChen(v) && !v.isMinor && !v.errand && this.knowsPerson(v));
     showJourneyChoices(title,['选择一位仍在世的故人。'],people.map(v=>[v.name+' · '+v.getRealmName(),()=>fn(v)]));
   }
 
@@ -9769,6 +9781,7 @@ class Game {
   }
 
   personGoal(n) {
+    if(isLuChen(n)) return ({决裂:'已断往来',下落不明:'音讯全无',对峙:'守住镇海阵'})[luRelationship(this.player.mandate)] || '阵师';
     if(n.errand) return n.errand.label;
     if(isMortalAhe(n,this.player)) return n.age>=55 ? '照看药铺的徒弟' : '在青石镇学药行医';
     if(n.resentment>=40) return '伺机报复';
@@ -10222,7 +10235,7 @@ class Game {
 
   promotionVisit() {
     const p = this.player;
-    const friend = this.memoryStore.getAlive().filter(n=>!n.isChild && !n.errand && !n.rescueTask && n.getRelation(p.id)>=40 &&
+    const friend = this.memoryStore.getAlive().filter(n=> !isLuChen(n) && !n.isChild && !n.errand && !n.rescueTask && n.getRelation(p.id)>=40 &&
       !['puppet','concubine'].includes(n.role)).sort((a,b)=>b.getRelation(p.id)-a.getRelation(p.id))[0];
     if (!friend || !this.mapSystem.grid?.length) return;
     this.placeNpcAtPlayer(friend);
@@ -10612,7 +10625,7 @@ class Game {
   triggerMeditationLifeEvent() {
     if (this.triggerFamilyRelationshipEvent()) return;
     if (this.triggerConcubineRelationshipEvent()) return;
-    const guides = this.memoryStore.getAlive().filter(n => !n.errand && n.gender === '男' && (n.id === this.player.master || n.role === 'parent' || n.getRelation(this.player.id) >= 60));
+    const guides = this.memoryStore.getAlive().filter(n => !isLuChen(n) && !n.errand && n.gender === '男' && (n.id === this.player.master || n.role === 'parent' || n.getRelation(this.player.id) >= 60));
     if (guides.length && Math.random() < 0.55) {
       const npc = randPick(guides);
       this.showLifeEvent('event-mentor-guidance', '神 念 点 拨',
@@ -10677,7 +10690,7 @@ class Game {
       if (!this.isDead && !this.inEncounter) this.showMainActions();
       return;
     } else if (ev.kind === 'jade') {
-      const contact = this.memoryStore.getAlive().filter(npc => !npc.errand && npc.getRelation(this.player.id) >= 30)
+      const contact = this.memoryStore.getAlive().filter(npc => !isLuChen(npc) && !npc.errand && npc.getRelation(this.player.id) >= 30)
         .sort((a,b) => b.getRelation(this.player.id) - a.getRelation(this.player.id))[0];
       if (choice === 'sellJade') {
         const reward = 70 * (this.player.realmIndex + 1);
@@ -11227,6 +11240,7 @@ class Game {
       const site=mandateTarget(this.player);
       if(trigger!=='explore' || !site || this.travelDistance(site.x,site.y)) return false;
       arc.arrived=true;
+      syncLuChen(this);
       if(!arc.history?.length)mandateRecord(this,'抵达'+site.name+'。');
       this.save();this.updateHeader();openMandate();
       return true;
@@ -12062,6 +12076,7 @@ class Game {
   }
 
   resolveChatAttack(npc) {
+    if (isLuChen(npc)) return;
     if (isWanning(npc, this.player)) return this.log('姜晚宁收起丹炉，退开了几步。');
     if (isMortalAhe(npc, this.player)) return this.log('阿禾后退一步，与你拉开了距离。');
     if (this.isDead || this.combatState || this.currentNPC !== npc || !npc?.isAlive) return;
@@ -12423,7 +12438,7 @@ class Game {
         this.log(`${npc.name}颤声道：「（${tx+1},${ty+1}）附近有一处秘境，里面藏有宝物……」`, 'loot');
         this.mapSystem.save();
       } else if (intelRoll < 0.7) {
-        const aliveNpcs = this.memoryStore.getAlive().filter(n => n.id !== npc.id);
+        const aliveNpcs = this.memoryStore.getAlive().filter(n => !isLuChen(n) && n.id !== npc.id);
         if (aliveNpcs.length) {
           const target = randPick(aliveNpcs);
           this.log(`${npc.name}招供：「${target.name}身上有好东西，上次见到他在四处游荡……」`, 'loot');
@@ -12489,7 +12504,7 @@ class Game {
 
   interactPropose(npcId, type, { agreedInDialogue = false } = {}) {
     const npc = this.currentNPC;
-    if (!npc || npc.id !== npcId || isMortalAhe(npc, this.player) || isWanning(npc, this.player)) return;
+    if (!npc || npc.id !== npcId || isLuChen(npc) || isMortalAhe(npc, this.player) || isWanning(npc, this.player)) return;
     const rel = npc.getRelation(this.player.id);
     if (isPlayerBloodRelative(npc)) {
       this.log('血亲关系不能转化为道侣、结拜或师徒关系。', 'system');
@@ -12568,7 +12583,7 @@ class Game {
   }
 
   interact(action) {
-    if (!this.currentNPC || !allowsWanningAction(this.currentNPC, this.player, action)) return;
+    if (!this.currentNPC || !allowsStoryAction(this.currentNPC, this.player, action)) return;
     const npc = this.currentNPC;
     if (isMortalAhe(npc, this.player)) {
       if (action === 'aheTalk') {
@@ -12689,7 +12704,7 @@ class Game {
       ];
       this.log(randPick(DUAL_SCENES), 'pink');
       this.log(`修为+${expGain}，气血+${hpGain}，寿元+${lifeGain}。`, 'pink');
-      if (!['ahe','wanning'].includes(npc.role) && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
+      if (!isJourneyActor(npc) && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
         const npcExpGain = Math.floor(expGain * 0.6);
         npc.exp = Math.min((npc.exp || 0) + npcExpGain, REALMS[npc.realmIndex].expPerStage);
         if (canBreakthrough(npc) && Math.random() < REALMS[npc.realmIndex].breakChance) {
@@ -13218,7 +13233,7 @@ class Game {
 
   // ===== 使用回血丹 =====
   npcSocialTick(years) {
-    const alive = this.memoryStore.getAlive().filter(n => !n.isMinor && !n.errand && !isWanning(n, this.player));
+    const alive = this.memoryStore.getAlive().filter(n => !isLuChen(n) && !n.isMinor && !n.errand && !isWanning(n, this.player));
     for (const npc of alive) {
       if (npc.spouse || npc.isChild) continue;
       if (Math.random() > 0.15) continue;
@@ -13587,11 +13602,14 @@ class Game {
     const candidates=[-1,...c.party.map((_,i)=>i).filter(i=>c.allyVitals[i].hp>0)];
     c.target=randPick(candidates);
     delete q('.duel-field').dataset.target;
-    const targetName=c.party[c.target]?.name || this.player.name;
+    const targetName=c.target===-1?'你':c.party[c.target].name;
     q('.duel-field').dataset.focus='';
     q('.duel-field').dataset.range=c.distance;
-    q('.call').textContent='◇　'+pattern.name+'　◇';
-    q('.duel-caption').textContent='目标：'+targetName+' · '+pattern.beats.filter(b=>!b[2]).length+' 击'+(pattern.beats.some(b=>b[1])?' · 含不可挡招式':'');
+    const hits=pattern.beats.filter(b=>!b[2]).length;
+    const target=document.createElement('small');
+    target.textContent='攻击'+targetName+' · '+hits+'击'+(pattern.beats.some(b=>b[1])?' · 含不可挡招式':'');
+    q('.call').replaceChildren('敌方招式 · '+pattern.name,target);
+    q('.duel-caption').textContent='';
     q('.duel-advice').innerHTML=c.round===1?'选择招式后，光圈重合时点「发力」<br>敌招亮金时弹反，红色招式用闪避':
       (pattern.beats.some(b=>b[1])?'敌人将使出不可挡招式，留意红色「避」':pattern.beats.some(b=>b[2])?'识破虚招，等真正出手再按':'连续弹反整套招式可追击')+'<br>'+(c.distance===2?'远距可安全撤离':c.distance===0?'近身出击增伤 · 退守可拉开距离':'敌我相持 · 出击可拉近距离');
     const btn=(key,name,hint,disabled=false)=>`<button data-cmd="${key}" ${disabled?'disabled':''}>${name}<em>${hint}</em></button>`;
@@ -13746,7 +13764,7 @@ class Game {
     }
     if(!broke){
       const defender=c.allyVitals[c.target] || c;
-      const targetName=c.party[c.target]?.name || this.player.name;
+      const targetName=c.target===-1?'你':c.party[c.target].name;
       field.dataset.target=c.target;
       field.dataset.focus='1';c.phase='reply';this.duelHud(c);
       pad.innerHTML='<button class="big" data-cmd="parry">弹反<em>精准 · 破势回灵</em></button><button class="big" data-cmd="dodge">闪避<em>宽松 · 可避红招</em></button>';
@@ -14027,7 +14045,7 @@ class Game {
   }
 
   npcVisitTick() {
-    const alive = this.memoryStore.getAlive().filter(n => !n.isMinor && !n.errand && !isMortalAhe(n, this.player));
+    const alive = this.memoryStore.getAlive().filter(n => !isLuChen(n) && !n.isMinor && !n.errand && !isMortalAhe(n, this.player));
     for (const npc of alive) {
       const rel = npc.getRelation(this.player.id);
       const isOpp = npc.gender !== this.player.gender;
@@ -14222,8 +14240,114 @@ const journeyScenes = {
   ending:   [11,'两世','', '']
 };
 const journeyPlaces={村口:'青禾村',潭:'碧潭',城:'临渊城',泽:'雷泽',岸:'江口',谷:'雾谷',洞:'照魂洞天',峰:'双峰渡劫台'};
+function isLuChen(n) {
+  return n?.role==='luchen';
+}
+
+// 只有主线决定陆沉的关系。决战选了破阵后，即使战败重试也不能再叙旧。
+function luRelationship(s) {
+  if(s?.war==='dragon') return '决裂';
+  if(s?.war==='away') return '下落不明';
+  if(s?.scene==='war' && s.turn==='duel') return '对峙';
+  if(s?.war==='kill' || s?.war==='peace' || s?.step>=4 || s?.scene==='watch' ||
+     (s?.scene==='siege' && !s.detour && ['cause','settled'].includes(s.turn)) ||
+     (s?.estate && !s.noDive && s.estate!=='skip') || (s?.scene==='pond' && s.turn==='deal')) return '好友';
+  if(s?.cart==='paid' || s?.estate || s?.step>=2 || (s?.scene==='pond' && s.turn==='dive')) return '同行';
+  return '初识';
+}
+
+function syncLuChen(g) {
+  const p=g.player, s=p.mandate;
+  if(!s?.scene) return;
+  const pavilion=s.cart || (s.scene==='pass' && ['meet','terms','decline','cart'].includes(s.turn));
+  if(!pavilion && !s.luId && !s.war && !s.estate && s.step<2 &&
+     !(s.scene==='pond' && s.arrived)) return;
+  let n=g.memoryStore.getById(s.luId) || g.memoryStore.getAll().find(isLuChen);
+  const realm=Math.min(5,s.step);
+  const age=Math.min(REALMS[realm].lifeMax-1,25+(p.worldYear||1));
+  if(!n){
+    n=g.generator.createRandomNPC(realm,{name:'陆沉',gender:'男',role:'luchen',sect:'散修',personality:'righteous',
+      age,realmIndex:realm,stageIndex:2,exp:0,lifeMax:REALMS[realm].lifeMax,lifeCurrent:REALMS[realm].lifeMax-age});
+    g.memoryStore.add(n);
+  }
+  s.luId=n.id;
+  n.role='luchen';
+  if(n.realmIndex<realm){
+    n.realmIndex=realm;
+    n.lifeMax=REALMS[realm].lifeMax;
+    n.lifeCurrent=Math.max(n.lifeCurrent,n.lifeMax-n.age);
+    n.hpMax=REALMS[realm].hpMax;
+  }
+  const state=luRelationship(s);
+  const [score,memory]={
+    初识:[5,pavilion?'石亭初遇，陆沉请你帮忙撤阵。':'碧潭边的茶棚里，陆沉请你看勘泉的契书。'],
+    同行:[20,s.cart==='paid'?'你替陆沉稳住东旗，两辆药车平安出了阵。':'你与陆沉在碧潭商议寻泉的事。'],
+    好友:[45,s.war==='peace'?'你替两岸截雷，陆沉将镇海阵撤回城内。':s.war==='kill'?'你与陆沉合力斩蛟。江上失了行雨的龙。':
+      s.noDive || s.estate==='skip' || (!s.estate && s.scene!=='pond')?'从碧潭到临渊，你与陆沉已是老朋友。':'碧潭那次，你回身一剑，从青蛟口中救下陆沉。'],
+    对峙:[0,'你执意破阵放蛟，陆沉拦在阵前。'],
+    决裂:[-20,'你击败陆沉，放青蛟入海。外城被淹，此后陆沉与你断了往来。'],
+    下落不明:[0,'临渊西城尽毁，自此再无人见过陆沉。']
+  }[state];
+  n.relations[p.id]=score;
+  if(!n.keyMemories.some(entry=>entry.kind==='relationship' && entry.text===memory && entry.generation===(p.generation||1))){
+    g.rememberNpc(n,memory,'relationship');
+  }
+  return n;
+}
+
+function luTopics(s) {
+  const state=luRelationship(s);
+  if(!s || !['初识','同行','好友'].includes(state) || s.step>=9) return [];
+  if(s.scene==='war' && s.arrived && !s.war)
+    return [['问江防','你看岸上那道白线。水过了线，就得先把西街的人送走。']];
+  if((s.scene==='pond' && s.turn==='dive') || (s.scene==='siege' && s.arrived && s.turn==='ape')) return [];
+  const topics=[['请教阵法','布阵先找退路。你看这面旗，旗脚上那道缺口，摸黑也能认出哪边是生门。']];
+  if(state==='好友'){
+    topics.push(['叙旧',!s.estate && s.scene!=='pond'?'当年在江口看无相渡劫，那一声雷，我到现在还记得。':s.noDive || s.estate==='skip'?'那年你在茶棚推回契书，我就想，这人肯当面说不，往后做买卖，我也就放心了。':
+      '后来我把挪移符拆开重画了十几回。那天你都上岸了，还肯回头拉我一把。换了我，能不能赶得上？']);
+    if(s.war==='peace') topics.push(['问起临渊','西街的铺子又开张了。今早我去买茶，掌柜非要我替你捎一包。']);
+    if(s.war==='kill') topics.push(['问起临渊','第三条渠也通了。可每逢天阴，大伙儿还是习惯往江上看。我也是。']);
+  }else if(s.cart==='paid') topics.push(['打听药车','两辆都到了。我师娘说东边那面旗稳得很，问我请的是哪位高人。']);
+  else if(s.scene==='pass') topics.push(['问起车行','车行按趟结钱。雾天最怕误了时辰，尤其是运鲜药，过一夜就卖不上价了。']);
+  return topics;
+}
+
+function renderLuActions(el,npc){
+  const s=game.player.mandate;
+  el.replaceChildren();
+  function add(label,run){
+    const b=document.createElement('button');
+    b.className='btn btn-sm';
+    b.textContent=label;
+    b.onclick=()=>{
+      if(game.player.mandate!==s || s?.luId!==npc.id || game.combatState || game.inEncounter || game.isDead) return;
+      closeMemory();closePlayerStatus();
+      run();
+    };
+    el.appendChild(b);
+  }
+  for(const [label] of luTopics(s)) add(label,()=>{
+    const topic=luTopics(s).find(([name])=>name===label);
+    if(!topic) return showLoggedNpcStatus(npc);
+    const back=[['查看人物',()=>showLoggedNpcStatus(npc)],['收起',()=>{}]];
+    function answer(text){
+      if(game.player.mandate!==s || !luTopics(s).some(([name])=>name===label)) return;
+      showJourneyChoices('陆沉 · '+luRelationship(s),[{member:npc,note:label},'「'+text+'」'],back);
+    }
+    if(label!=='请教阵法') return answer(topic[1]);
+    showJourneyChoices('陆沉 · 请教阵法',[{member:npc,note:'阵师'},'陆沉摆下三面小旗，屈指一弹，白雾漫过了阵盘。','「东旗倒了，雾里还有两个车夫。你先做什么？」'],[
+      ['先把东旗扶起来',()=>answer('旗一立，雾又合上了。你知道生门在哪儿，车夫可不知道。再试一次？')],
+      ['沿旗脚摸出一条退路',()=>answer(topic[1])],
+      ['收起阵盘',()=>{}]
+    ]);
+  });
+  if(el.id) add('查看人物',()=>showLoggedNpcStatus(npc));
+  add('查看当前剧情',()=>openMandate());
+}
+
+
 function isJourneyActor(n){
-  return n.role==='ahe' || n.role==='wanning';
+  return n.role==='ahe' || n.role==='wanning' || isLuChen(n);
 }
 function startJourney(g, s) {
   if(s.scene || s.step>=8) return;
@@ -14280,7 +14404,7 @@ function mandateTarget(p){
   return journeyPlace(s);
 }
 function mandatePeople(g){
-  return g.memoryStore.getAlive().filter(n=>g.knowsPerson(n)&&n.role!=='puppet').sort((a,b)=>b.getRelation(g.player.id)-a.getRelation(g.player.id));
+  return g.memoryStore.getAlive().filter(n=>g.knowsPerson(n)&&n.role!=='puppet'&&(!isLuChen(n)||luRelationship(g.player.mandate)==='好友')).sort((a,b)=>b.getRelation(g.player.id)-a.getRelation(g.player.id));
 }
 function offerAhe(g){
   const s=g.player.mandate;
@@ -14361,6 +14485,7 @@ function mandatePage(g,view=''){
     s.history=[];
     s.turn='start';
     s.arrived=!journeyScenes[scene][2];
+    syncLuChen(g);
 
   }
   function move(label,next,effect,note,boss,spoken=false){
@@ -14370,6 +14495,7 @@ function mandatePage(g,view=''){
       if(spoken)s.history.push(['你',label]);
       s.turn=next;
       if(effect)effect();
+      syncLuChen(g);
     },note,boss);
   }
   const reply=(label,next,effect)=>move(label,next,effect,null,null,true);
@@ -16730,6 +16856,7 @@ function toggleNpcActions(npcId) {
 }
 
 function renderRelationshipActions(el,npc) {
+  if(isLuChen(npc)) return renderLuActions(el,npc);
   const npcId=npc.id;
   const rel = npc.getRelation(game.player.id);
   const isOpp = npc.gender !== game.player.gender;
@@ -16795,7 +16922,7 @@ function npcAction(npcId, action) {
   const npc = game.memoryStore.getById(npcId);
   if (!npc || !npc.isAlive) return;
   if(!game.knowsPerson(npc)) return;
-  if (!allowsWanningAction(npc, game.player, action)) return;
+  if (!allowsStoryAction(npc, game.player, action)) return;
   if (isMortalAhe(npc, game.player) && !['sendGift','order'].includes(action)) return;
   if(action==='order'){closeMemory();game.orderMenu(npc);return;}
   if(npc.errand) return game.log(game.jobReport(npc),'system');
@@ -16892,7 +17019,7 @@ function npcAction(npcId, action) {
     ];
     game.log(randPick(REMOTE_DUAL), 'pink');
     game.log(`修为+${expGain}，气血+${hpGain}，寿元+${lifeGain}。`, 'pink');
-    if (!['ahe','wanning'].includes(npc.role) && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
+    if (!isJourneyActor(npc) && !isMaxRealm(npc.realmIndex, npc.stageIndex)) {
       const npcExp = Math.floor(expGain * 0.6);
       npc.exp = Math.min((npc.exp || 0) + npcExp, REALMS[npc.realmIndex].expPerStage);
       if (canBreakthrough(npc) && Math.random() < REALMS[npc.realmIndex].breakChance) {
@@ -17501,6 +17628,7 @@ function showNpcHere() {
 }
 
 function talkToNpc(npc) {
+  if(isLuChen(npc)) return showLoggedNpcStatus(npc);
   const scene = game.mapSystem.getCell(game.mapSystem.playerX, game.mapSystem.playerY);
   if (game.combatState || (game.inEncounter && scene && scene.ruin && scene.ruin.bag)) {
     game.log('请先结束当前战斗，或从遗迹撤离后再与人交往。', 'system'); return;
@@ -17818,7 +17946,7 @@ const BOUNTY_ACTIONS = [
     const names = []; for(let i=0;i<5;i++) names.push(randName()); return names;
   }},
   { type: 'fetch', verbs: ['寻找','搜救','找到','定位'], targets: () => {
-    const alive = game.memoryStore.getAlive();
+    const alive = game.memoryStore.getAlive().filter(n=>!isLuChen(n));
     return alive.length ? alive.map(n=>n.name) : ['失踪的散修','迷路的弟子','走失的药农'];
   }},
   { type: 'escort', verbs: ['护送','护卫','保护','押送'], targets: ['药商','灵石矿主的女儿','受伤的长老','传信使者','流亡的宗门弟子','灵兽商人','炼器师','偷渡的散修','逃难的凡人','朝圣者'] },
@@ -18748,7 +18876,7 @@ function showLoggedNpcStatus(snapshot, trigger) {
       add(button.textContent.trim(),()=>button.click(),button.disabled);
     }
   } else if(available && !game.inEncounter) {
-    if((here || following) && !npc.errand) {
+    if(!isLuChen(npc) && (here || following) && !npc.errand) {
       add('交谈',()=>{game.inEncounter=true;talkToNpc(npc);});
       if(npc.rescueTask) add('援助',()=>game.doRescue(npc));
       const controls=document.createElement('div');
