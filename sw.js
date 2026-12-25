@@ -1,5 +1,5 @@
 const cachePrefix = 'xiuxian-web-';
-const cacheName = cachePrefix + '65';
+const cacheName = cachePrefix + '105';
 // Keep unchanged artwork across shell releases. Bump together with the
 // page's imageCacheName when replacing image bytes under an existing URL.
 const imageCacheName = cachePrefix + '57';
@@ -36,7 +36,7 @@ self.addEventListener('fetch', event => {
   const relativePath = url.pathname.slice(scope.pathname.length);
   const isGamePage = request.mode === 'navigate' && ['', 'index.html'].includes(relativePath);
   const isManifest = relativePath === 'manifest.webmanifest';
-  if (!isGamePage && !isManifest && !/^(assets|qadc-motion-fx)\//.test(relativePath)) return;
+  if (!isGamePage && !isManifest && relativePath!=='sky-1.js' && relativePath!=='sect-1.js' && relativePath!=='guide-1.js' && !/^(assets|qadc-motion-fx)\//.test(relativePath)) return;
 
   event.respondWith((async () => {
     const isArtwork = relativePath.startsWith('assets/') && relativePath !== 'assets/qi-orbit-icon-192.png';
